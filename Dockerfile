@@ -4,7 +4,8 @@ FROM node:22-alpine
 
 LABEL org.opencontainers.image.title="entra-id-lab" \
       org.opencontainers.image.description="Laboratório interativo de IAM / Microsoft Entra ID com IdP OAuth2/OIDC simulado" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.source="https://github.com/ErickMedeiros/projeto-docker-iam"
 
 ENV NODE_ENV=production PORT=8080
 WORKDIR /app

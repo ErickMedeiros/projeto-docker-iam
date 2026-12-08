@@ -9,32 +9,31 @@ Um `docker run`, abre o navegador, e o aluno percorre módulos com **fluxos anim
 
 ## ▶️ Como rodar
 
+Imagem pronta no GitHub Container Registry (Intel/AMD e Apple Silicon):
+
 ```bash
-docker build -t entra-id-lab .
-docker run --rm -p 8080:8080 entra-id-lab
+docker run --rm -p 8080:8080 ghcr.io/erickmedeiros/projeto-docker-iam:latest
 # abra http://localhost:8080
 ```
 
-ou com Compose:
+Ou a partir do código:
 
 ```bash
+git clone https://github.com/ErickMedeiros/projeto-docker-iam.git
+cd projeto-docker-iam
 docker compose up --build
 ```
 
 Sem Docker (Node.js 18+): `npm start`. Não há dependências npm.
 
-### Distribuir para a turma
+### Publicar uma nova versão da imagem
 
 ```bash
-# Docker Hub
-docker tag entra-id-lab SEU_USUARIO/entra-id-lab:1.0
-docker push SEU_USUARIO/entra-id-lab:1.0
-# Alunos:
-docker run --rm -p 8080:8080 SEU_USUARIO/entra-id-lab:1.0
+echo $(gh auth token) | docker login ghcr.io -u ErickMedeiros --password-stdin
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t ghcr.io/erickmedeiros/projeto-docker-iam:latest \
+  -t ghcr.io/erickmedeiros/projeto-docker-iam:1.1.0 --push .
 ```
-
-Para Mac M1/M2/M3 e PCs Intel ao mesmo tempo, publique multi-arquitetura:
-`docker buildx build --platform linux/amd64,linux/arm64 -t SEU_USUARIO/entra-id-lab:1.0 --push .`
 
 > ⚠️ Use a porta **8080** no host. Os redirect URIs são validados com o host/porta que o navegador usa
 > (`http://localhost:8080/lab/callback`). Se mudar (ex.: `-p 9000:8080`), tudo continua funcionando,
