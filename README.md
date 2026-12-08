@@ -31,9 +31,12 @@ Sem Docker (Node.js 18+): `npm start`. Não há dependências npm.
 ```bash
 echo $(gh auth token) | docker login ghcr.io -u ErickMedeiros --password-stdin
 docker buildx build --platform linux/amd64,linux/arm64 \
+  --annotation "index:org.opencontainers.image.source=https://github.com/ErickMedeiros/projeto-docker-iam" \
   -t ghcr.io/erickmedeiros/projeto-docker-iam:latest \
   -t ghcr.io/erickmedeiros/projeto-docker-iam:1.1.0 --push .
 ```
+
+> A anotação `index:...source` liga o pacote ao repositório (em imagens multi-arquitetura o GHCR lê o índice, não a imagem).
 
 > ⚠️ Use a porta **8080** no host. Os redirect URIs são validados com o host/porta que o navegador usa
 > (`http://localhost:8080/lab/callback`). Se mudar (ex.: `-p 9000:8080`), tudo continua funcionando,
