@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Retornando ao lab…</title></head>
+<body style="font-family:system-ui;padding:40px">
+<p>Recebendo a resposta do provedor de identidade… (este é o <b>redirect_uri</b> registrado no app)</p>
+<script>
+  // O IdP redirecionou para cá com ?code=...&state=... (ou ?error=...)
+  const params = Object.fromEntries(new URLSearchParams(location.search));
+  sessionStorage.setItem('oauth_cb', JSON.stringify({ ...params, receivedAt: Date.now(), rawUrl: location.href }));
+  const back = sessionStorage.getItem('oauth_return') || '#/';
+  location.replace('/' + back);
+</script>
+</body></html>

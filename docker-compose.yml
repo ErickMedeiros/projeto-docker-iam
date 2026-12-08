@@ -1,0 +1,12 @@
+services:
+  entra-id-lab:
+    build: .
+    image: entra-id-lab:latest
+    container_name: entra-id-lab
+    ports:
+      - "8080:8080"
+    environment:
+      # Altere para personalizar a turma
+      LAB_PASSWORD: "Lab@2026"
+      LAB_OTP: "123456"
+    restart: unless-stopped

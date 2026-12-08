@@ -1,0 +1,12 @@
+{
+  "name": "entra-id-lab",
+  "version": "1.0.0",
+  "description": "Aula interativa de IAM / Microsoft Entra ID em uma imagem Docker",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/smoke.js"
+  },
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}
