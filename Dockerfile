@@ -1,9 +1,9 @@
-# Entra ID Lab — aula interativa de IAM em uma imagem Docker
+# Identidade em Ação — Microsoft Entra ID por dentro, em uma imagem Docker
 # Sem dependências npm: apenas Node.js + arquivos estáticos (imagem ~50 MB)
 FROM node:22-alpine
 
-LABEL org.opencontainers.image.title="entra-id-lab" \
-      org.opencontainers.image.description="Laboratório interativo de IAM / Microsoft Entra ID com IdP OAuth2/OIDC simulado" \
+LABEL org.opencontainers.image.title="Identidade em Ação" \
+      org.opencontainers.image.description="Identidade em Ação: Microsoft Entra ID por dentro — arquiteturas Azure animadas, fluxos, tokens, ataques e break-glass, com IdP OAuth2/OIDC simulado" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.source="https://github.com/ErickMedeiros/projeto-docker-iam"
 

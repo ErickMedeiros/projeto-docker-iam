@@ -1,57 +1,23 @@
-/* Entra ID Lab — motor da aula (router, progresso, renderização de passos) */
+/* Identidade em Ação — motor da aula (router, renderização de passos, apresentação) */
 'use strict';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-// ---------------------------------------------------------------------------
-// Progresso (localStorage)
-// ---------------------------------------------------------------------------
-const STORE_KEY = 'entra-lab-progress-v1';
-const Progress = {
-  data: JSON.parse(localStorage.getItem(STORE_KEY) || '{"seen":{},"points":{}}'),
-  save() { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); renderScore(); renderSidebar(); },
-  see(key) { if (!this.data.seen[key]) { this.data.seen[key] = true; this.save(); } },
-  award(key, pts, label) {
-    if (this.data.points[key] !== undefined) return false;
-    this.data.points[key] = pts;
-    this.save();
-    toast(`🏆 +${pts} pontos${label ? ' — ' + label : ''}`);
-    return true;
-  },
-  has(key) { return this.data.points[key] !== undefined; },
-  total() { return Object.values(this.data.points).reduce((a, b) => a + b, 0); },
-  reset() { this.data = { seen: {}, points: {} }; this.save(); },
-};
+// Laboratórios chamam Lab.solve() ao concluir uma etapa; sem pontuação, é só um gancho.
+const Lab = { solve() {} };
+window.Lab = Lab;
 
-const SCORED = ['quiz', 'match', 'story'];
-const stepPoints = (s) => s.points || ({ match: 20, story: 30 }[s.type] || 10);
-// Link para o passo que contém um desafio (calculado, para não quebrar ao inserir passos)
+// Link para o passo que contém um laboratório (calculado, para não quebrar ao inserir passos)
 function challengeHref(id) {
   for (const m of MODULES) {
     const i = m.steps.findIndex((s) => (s.challenges || []).includes(id));
     if (i >= 0) return `#/m/${m.id}/${i}`;
   }
-  return '#/placar';
+  return '#/';
 }
 window.challengeHref = challengeHref;
-const maxPoints = () => {
-  let t = 0;
-  for (const m of MODULES) for (const s of m.steps) if (SCORED.includes(s.type)) t += stepPoints(s);
-  for (const c of Object.values(CHALLENGES)) t += c.points;
-  return t;
-};
-
-// API usada pelos widgets para registrar desafios resolvidos
-const Lab = {
-  solve(id) {
-    const c = CHALLENGES[id];
-    if (!c) return;
-    if (Progress.award(`ch:${id}`, c.points, c.title)) refreshChallengeBadges();
-  },
-};
-window.Lab = Lab;
 
 function toast(msg) {
   const t = $('#toast');
@@ -61,23 +27,12 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.remove('show'), 3200);
 }
 
-function renderScore() {
-  $('#score').innerHTML = `<b>${Progress.total()}</b> / ${maxPoints()} pts`;
-}
-
-function moduleProgress(m) {
-  const seen = m.steps.filter((_, i) => Progress.data.seen[`${m.id}:${i}`]).length;
-  return { seen, total: m.steps.length, pct: Math.round((seen / m.steps.length) * 100) };
-}
-
 function renderSidebar() {
   const [, , mid] = location.hash.split('/');
   $('#sidebar').innerHTML = `<div class="side-title">Trilha de aprendizado</div>` + MODULES.map((m, i) => {
-    const p = moduleProgress(m);
-    return `<a class="side-item ${m.id === mid ? 'active' : ''} ${p.pct === 100 ? 'done' : ''}" href="#/m/${m.id}/0">
+    return `<a class="side-item ${m.id === mid ? 'active' : ''}" href="#/m/${m.id}/0">
       <span class="side-icon">${m.icon}</span>
-      <span class="side-text"><span class="side-num">Módulo ${i}</span>${esc(m.title)}
-      <span class="bar"><span style="width:${p.pct}%"></span></span></span></a>`;
+      <span class="side-text"><span class="side-num">Módulo ${i}</span>${esc(m.title)}</span></a>`;
   }).join('');
 }
 
@@ -89,8 +44,8 @@ function route() {
   renderSidebar();
   window.scrollTo(0, 0);
   if (parts[0] === 'm') return renderStep(parts[1], parseInt(parts[2] || '0', 10));
-  if (parts[0] === 'placar') return renderScoreboard();
   if (parts[0] === 'tenant') return renderTenant();
+  if (parts[0] === 'palestrante') return renderSpeaker();
   return renderHome();
 }
 window.addEventListener('hashchange', route);
@@ -99,53 +54,73 @@ window.addEventListener('hashchange', route);
 // Páginas
 // ---------------------------------------------------------------------------
 function renderHome() {
-  const total = Progress.total();
-  const next = MODULES.find((m) => moduleProgress(m).pct < 100) || MODULES[0];
+  const count = (t) => MODULES.reduce((n, m) => n + m.steps.filter((s) => s.type === t).length, 0);
   $('#view').innerHTML = `
   <section class="hero">
     <div>
       <h1>Identidade e Acesso com <span class="grad">Microsoft Entra ID</span></h1>
-      <p class="lead">Uma aula prática que roda inteira dentro de um container. Você vai ver os fluxos acontecendo passo a passo,
-      emitir tokens reais contra um provedor de identidade simulado, decodificar JWTs, montar políticas de Acesso Condicional e resolver desafios.</p>
-      <div class="cta"><a class="btn" href="#/m/${next.id}/0">${total ? 'Continuar' : 'Começar a aula'} →</a>
-      <a class="btn ghost" href="#/tenant">Ver o tenant do lab</a></div>
+      <p class="lead">Uma aula prática que roda inteira dentro de um container: arquiteturas Azure animadas, fluxos de autenticação passo a passo,
+      tokens reais emitidos por um provedor de identidade simulado, Acesso Condicional, contas break-glass e ataques reais demonstrados ao vivo.</p>
+      <div class="cta"><a class="btn" href="#/m/${MODULES[0].id}/0">Começar →</a>
+      <a class="btn ghost" href="#/m/break-glass/0">🆘 Break-glass</a>
+      <button class="btn ghost" onclick="togglePresent(true)">🎤 Modo apresentação</button></div>
+      <div class="hero-kpis">
+        <div class="kpi"><b>${MODULES.length}</b><span>módulos</span></div>
+        <div class="kpi"><b>${count('arch')}</b><span>arquiteturas animadas</span></div>
+        <div class="kpi"><b>${count('flow')}</b><span>fluxos animados</span></div>
+        <div class="kpi"><b>${count('widget')}</b><span>laboratórios e demos ao vivo</span></div>
+      </div>
     </div>
-    <div class="hero-card">
-      <div class="kpi"><b>${MODULES.length}</b><span>módulos</span></div>
-      <div class="kpi"><b>${Object.keys(CHALLENGES).length}</b><span>desafios práticos</span></div>
-      <div class="kpi"><b>${total}</b><span>seus pontos</span></div>
-    </div>
+    ${speakerCard()}
   </section>
   <h2 class="section-h">Módulos</h2>
   <div class="grid">
     ${MODULES.map((m, i) => {
-      const p = moduleProgress(m);
-      return `<a class="mcard ${p.pct === 100 ? 'done' : ''}" href="#/m/${m.id}/0">
+      return `<a class="mcard ${m.id === 'break-glass' ? 'featured' : ''}" href="#/m/${m.id}/0">
         <div class="mcard-top"><span class="mcard-icon">${m.icon}</span><span class="tag">Módulo ${i}</span></div>
         <h3>${esc(m.title)}</h3><p>${esc(m.summary)}</p>
-        <div class="bar"><span style="width:${p.pct}%"></span></div>
-        <small>${p.seen}/${p.total} passos · ${m.duration}</small></a>`;
+        <small>${m.steps.length} passos · ${m.duration}</small></a>`;
     }).join('')}
   </div>`;
 }
 
-function renderScoreboard() {
-  const quizRows = [];
-  for (const m of MODULES) m.steps.forEach((s, i) => {
-    if (SCORED.includes(s.type)) quizRows.push({ key: `q:${m.id}:${i}`, title: s.title || s.question, mod: m.title, pts: stepPoints(s), href: `#/m/${m.id}/${i}` });
-  });
-  const chRows = Object.entries(CHALLENGES).map(([id, c]) => ({ key: `ch:${id}`, title: c.title, mod: MODULES.find((m) => m.id === c.module)?.title, pts: c.points, href: challengeHref(id), desc: c.desc }));
-  const row = (r) => `<tr class="${Progress.has(r.key) ? 'ok' : ''}"><td>${Progress.has(r.key) ? '✅' : '⬜'}</td>
-    <td><a href="${r.href}">${esc(r.title)}</a>${r.desc ? `<div class="muted">${esc(r.desc)}</div>` : ''}</td><td>${esc(r.mod)}</td><td class="num">${r.pts}</td></tr>`;
+function speakerCard(big) {
+  const S = window.SPEAKER;
+  return `<div class="speaker-card ${big ? 'big' : ''}">
+    <img class="speaker-photo" src="${S.photo}" alt="${esc(S.name)}">
+    <div class="speaker-info">
+      <div class="speaker-name">${esc(S.name)}</div>
+      <img class="mvp-badge" src="${S.mvpBadge}" alt="Microsoft MVP">
+      <div class="speaker-head">${esc(S.headline)}</div>
+      <div class="speaker-links">${S.links.map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${l.icon} ${esc(l.label)}</a>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
+function renderSpeaker() {
+  const S = window.SPEAKER;
   $('#view').innerHTML = `
-  <h1>Placar</h1>
-  <p class="lead">Você tem <b>${Progress.total()}</b> de ${maxPoints()} pontos. O progresso fica salvo neste navegador.</p>
-  <h2 class="section-h">🎯 Desafios práticos</h2>
-  <table class="table"><thead><tr><th></th><th>Desafio</th><th>Módulo</th><th>Pts</th></tr></thead><tbody>${chRows.map(row).join('')}</tbody></table>
-  <h2 class="section-h">🧠 Quizzes, exercícios e cenários</h2>
-  <table class="table"><thead><tr><th></th><th>Questão</th><th>Módulo</th><th>Pts</th></tr></thead><tbody>${quizRows.map(row).join('')}</tbody></table>
-  <p><button class="btn ghost" id="reset">Zerar meu progresso</button></p>`;
-  $('#reset').onclick = () => { if (confirm('Apagar todo o progresso e pontos deste navegador?')) { Progress.reset(); localStorage.removeItem('entra-lab-ca-policies'); renderScoreboard(); } };
+  <section class="speaker-page">
+    ${speakerCard(true)}
+    <div class="speaker-bio">${S.bio.map((b) => `<p>${b}</p>`).join('')}
+      <div class="speaker-tags">${S.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <p class="muted">📍 ${esc(S.location)}</p>
+    </div>
+  </section>
+  <h2 class="section-h">📚 Artigos e repositórios do palestrante</h2>
+  <div class="grid">${S.articles.map((a) => {
+    const mods = a.modules.map((id) => MODULES.find((m) => m.id === id)).filter(Boolean);
+    return `<a class="mcard article" href="${a.url}" target="_blank" rel="noopener">
+      <div class="mcard-top"><span class="mcard-icon">${a.kind === 'Artigo' ? '📝' : '🐙'}</span><span class="tag">${a.kind}</span></div>
+      <h3>${esc(a.title)}</h3>
+      <small>Relacionado a: ${mods.map((m) => `${m.icon} ${esc(m.title)}`).join(' · ')}</small></a>`;
+  }).join('')}</div>`;
+}
+
+function moduleRefs(m) {
+  const refs = (window.SPEAKER?.articles || []).filter((a) => a.modules.includes(m.id));
+  if (!refs.length) return '';
+  return `<div class="refs"><span class="refs-h">📚 Do palestrante:</span> ${refs.map((a) => `<a href="${a.url}" target="_blank" rel="noopener">${a.kind === 'Artigo' ? '📝' : '🐙'} ${esc(a.title)}</a>`).join('')}</div>`;
 }
 
 async function renderTenant() {
@@ -181,12 +156,12 @@ function renderStep(mid, idx) {
   idx = Math.max(0, Math.min(idx, m.steps.length - 1));
   const s = m.steps[idx];
   const mi = MODULES.indexOf(m);
-  const nextHref = idx < m.steps.length - 1 ? `#/m/${m.id}/${idx + 1}` : (MODULES[mi + 1] ? `#/m/${MODULES[mi + 1].id}/0` : '#/placar');
-  const nextLabel = idx < m.steps.length - 1 ? 'Próximo →' : (MODULES[mi + 1] ? `Próximo módulo: ${MODULES[mi + 1].title} →` : 'Ver placar →');
+  const nextHref = idx < m.steps.length - 1 ? `#/m/${m.id}/${idx + 1}` : (MODULES[mi + 1] ? `#/m/${MODULES[mi + 1].id}/0` : '#/palestrante');
+  const nextLabel = idx < m.steps.length - 1 ? 'Próximo →' : (MODULES[mi + 1] ? `Próximo módulo: ${MODULES[mi + 1].title} →` : 'Encerramento: sobre o palestrante →');
 
   $('#view').innerHTML = `
   <div class="crumbs"><a href="#/">Trilha</a> / Módulo ${mi} · ${esc(m.title)}</div>
-  <div class="dots">${m.steps.map((st, i) => `<a href="#/m/${m.id}/${i}" title="${esc(st.title || st.question || '')}" class="dot ${i === idx ? 'cur' : ''} ${Progress.data.seen[`${m.id}:${i}`] ? 'seen' : ''} t-${st.type}"></a>`).join('')}</div>
+  <div class="dots">${m.steps.map((st, i) => `<a href="#/m/${m.id}/${i}" title="${esc(st.title || st.question || '')}" class="dot ${i === idx ? 'cur' : ''} t-${st.type}"></a>`).join('')}</div>
   <article class="step step-${s.type}" id="step"></article>
   <div class="nav">
     ${idx > 0 ? `<a class="btn ghost" href="#/m/${m.id}/${idx - 1}">← Anterior</a>` : '<span></span>'}
@@ -198,68 +173,12 @@ function renderStep(mid, idx) {
   const key = `${m.id}:${idx}`;
   const renderer = Renderers[s.type];
   renderer(el, s, { key, module: m, idx });
-  if (s.type === 'text' || s.type === 'widget' || s.type === 'flow') Progress.see(key);
+  $('#view').insertAdjacentHTML('beforeend', moduleRefs(m));
 }
 
 const Renderers = {
   text(el, s) {
     el.innerHTML = `${s.title ? `<h1>${esc(s.title)}</h1>` : ''}<div class="prose">${s.html}</div>`;
-  },
-
-  quiz(el, s, ctx) {
-    const multi = Array.isArray(s.answer);
-    const qkey = `q:${ctx.key}`;
-    const already = Progress.has(qkey);
-    el.innerHTML = `
-      <div class="badge">🧠 Quiz · ${s.points || 10} pts</div>
-      <h1>${esc(s.title || 'Verifique seu entendimento')}</h1>
-      <p class="question">${s.question}</p>
-      ${multi ? '<p class="muted">Selecione todas as corretas.</p>' : ''}
-      <div class="options">${s.options.map((o, i) => `<label class="opt"><input type="${multi ? 'checkbox' : 'radio'}" name="q" value="${i}"><span>${o}</span></label>`).join('')}</div>
-      <button class="btn" id="check">Responder</button>
-      <div class="feedback" id="fb"></div>`;
-    if (already) $('#fb', el).innerHTML = '<div class="ok-box">Você já acertou esta questão. ✅</div>';
-    $('#check', el).onclick = () => {
-      const chosen = $$('input:checked', el).map((i) => +i.value).sort();
-      const correct = multi ? [...s.answer].sort() : [s.answer];
-      const ok = chosen.length === correct.length && chosen.every((v, i) => v === correct[i]);
-      $$('.opt', el).forEach((o, i) => { o.classList.remove('right', 'wrong'); if (ok && correct.includes(i)) o.classList.add('right'); else if (chosen.includes(i) && !correct.includes(i)) o.classList.add('wrong'); });
-      $('#fb', el).innerHTML = ok
-        ? `<div class="ok-box"><b>Correto!</b> ${s.explain || ''}</div>`
-        : `<div class="bad-box"><b>Ainda não.</b> ${s.hint || 'Releia o conteúdo anterior e tente de novo.'}</div>`;
-      if (ok) { Progress.see(ctx.key); Progress.award(qkey, s.points || 10); }
-    };
-  },
-
-  match(el, s, ctx) {
-    const qkey = `q:${ctx.key}`;
-    el.innerHTML = `
-      <div class="badge">🧩 Exercício · ${s.points || 20} pts</div>
-      <h1>${esc(s.title)}</h1>
-      <div class="prose">${s.intro || ''}</div>
-      <div class="match">${s.items.map((it, i) => `
-        <div class="match-row" data-i="${i}"><div class="match-q">${it.prompt}</div>
-        <select><option value="">— escolha —</option>${(it.options || s.options).map((o) => `<option>${esc(o)}</option>`).join('')}</select>
-        <div class="match-why"></div></div>`).join('')}</div>
-      <button class="btn" id="check">Verificar</button>
-      <div class="feedback" id="fb"></div>`;
-    if (Progress.has(qkey)) $('#fb', el).innerHTML = '<div class="ok-box">Você já concluiu este exercício. ✅</div>';
-    $('#check', el).onclick = () => {
-      let right = 0;
-      $$('.match-row', el).forEach((row) => {
-        const it = s.items[+row.dataset.i];
-        const v = $('select', row).value;
-        const accepted = Array.isArray(it.answer) ? it.answer : [it.answer];
-        const ok = accepted.includes(v);
-        row.classList.toggle('right', ok);
-        row.classList.toggle('wrong', !ok);
-        $('.match-why', row).innerHTML = ok && it.why ? it.why : (!ok && v && it.wrongWhy ? it.wrongWhy : '');
-        if (ok) right++;
-      });
-      const all = right === s.items.length;
-      $('#fb', el).innerHTML = all ? `<div class="ok-box"><b>Perfeito!</b> ${s.explain || ''}</div>` : `<div class="bad-box">${right} de ${s.items.length} corretos. Ajuste os itens em vermelho.</div>`;
-      if (all) { Progress.see(ctx.key); Progress.award(qkey, s.points || 20); }
-    };
   },
 
   flow(el, s) {
@@ -301,6 +220,7 @@ const Renderers = {
       cur = Math.max(-1, Math.min(i, s.messages.length - 1));
       $$('.msg', el).forEach((m, j) => { m.classList.toggle('hidden', j > cur); m.classList.toggle('active', j === cur); });
       $('#pos', el).textContent = `${cur + 1}/${s.messages.length}`;
+      el.dataset.cur = cur; el.dataset.total = s.messages.length;
       if (hasLoot) {
         const got = s.messages.slice(0, cur + 1).filter((m) => m.loot);
         $('#loot', el).innerHTML = got.length ? got.map((m, k) => `<li class="${k === got.length - 1 && s.messages[cur] === m ? 'new' : ''}">${m.loot}</li>`).join('') : '<li class="muted">nada ainda…</li>';
@@ -324,14 +244,118 @@ const Renderers = {
     show(-1);
   },
 
-  story(el, s, ctx) {
-    const qkey = `q:${ctx.key}`;
-    const pts = stepPoints(s);
+  arch(el, s) {
+    const icon = (ic) => /^[a-z0-9-]+$/.test(ic) ? `<img src="/img/azure/${ic}.svg" alt="">` : `<span class="emo">${ic}</span>`;
+    const hasLoot = s.steps.some((h) => h.loot);
     el.innerHTML = `
-      <div class="badge">🧭 Cenário interativo · ${pts} pts</div>
+      <div class="badge ${s.attack ? 'badge-bad' : 'badge-arch'}">${s.attack ? '☠️ Arquitetura do ataque' : '🗺️ Arquitetura Azure animada'}</div>
       <h1>${esc(s.title)}</h1>
       <div class="prose">${s.intro || ''}</div>
-      ${Progress.has(qkey) ? '<div class="ok-box">Você já chegou ao final correto deste cenário. ✅ Pode jogar de novo para explorar os outros caminhos.</div>' : ''}
+      <div class="flow-wrap ${hasLoot ? 'with-loot' : ''}">
+        <div class="arch" style="aspect-ratio:${s.ratio || '16 / 8.8'}">
+          <svg class="arch-svg"><defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+          </defs><g class="edges"></g></svg>
+          ${(s.zones || []).map((z) => `<div class="zone ${z.tone || ''}" style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%"><span>${z.label}</span></div>`).join('')}
+          ${s.nodes.map((n) => `<div class="node ${n.tone || ''}" data-id="${n.id}" style="left:${n.x}%;top:${n.y}%">${icon(n.icon)}<b>${n.label}</b>${n.sub ? `<small>${n.sub}</small>` : ''}</div>`).join('')}
+          <div class="packet" id="pk"></div>
+          <div class="hop-label" id="hl"></div>
+        </div>
+        ${hasLoot ? `<div class="loot"><h4>${esc(s.lootTitle || '🏴‍☠️ O atacante já tem')}</h4><ul id="loot"></ul></div>` : ''}
+      </div>
+      <div class="flow-ctrl">
+        <button class="btn ghost" id="prev">◀</button>
+        <button class="btn" id="next">Próximo passo ▶</button>
+        <button class="btn ghost" id="play">▶▶ Auto</button>
+        <button class="btn ghost" id="restart">⟲</button>
+        <span class="muted" id="pos"></span>
+      </div>
+      <div class="flow-detail" id="detail"><p class="muted">Clique em <b>Próximo passo</b> (ou use a seta →) para animar a arquitetura.</p></div>`;
+
+    const box = $('.arch', el), svg = $('.arch-svg', el), g = $('.edges', el), pk = $('#pk', el), hl = $('#hl', el);
+    const nodeEl = (id) => $(`.node[data-id="${id}"]`, el);
+    let cur = -1, timer = null, anim = null;
+
+    const center = (id) => {
+      const r = nodeEl(id).getBoundingClientRect(), b = box.getBoundingClientRect();
+      return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2, w: r.width, h: r.height };
+    };
+    // caminho curvo entre dois nós, saindo da borda do ícone
+    const pathFor = (h) => {
+      const a = center(h.from), b = center(h.to);
+      if (h.from === h.to) { const r = 26; return `M ${a.x - 12} ${a.y - a.h / 2} C ${a.x - 70} ${a.y - a.h / 2 - 70}, ${a.x + 70} ${a.y - a.h / 2 - 70}, ${a.x + 12} ${a.y - a.h / 2}`; }
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      const pad = (n) => Math.min(n.w, n.h) / 2 + 6;
+      const sx = a.x + ux * pad(a), sy = a.y + uy * pad(a), ex = b.x - ux * pad(b), ey = b.y - uy * pad(b);
+      const bend = (h.bend ?? 0.12) * len;
+      const cx = (sx + ex) / 2 - uy * bend, cy = (sy + ey) / 2 + ux * bend;
+      return `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
+    };
+    const draw = () => {
+      const b = box.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`);
+      g.innerHTML = s.steps.slice(0, cur + 1).map((h, i) => `<path d="${pathFor(h)}" class="edge ${h.tone || ''} ${i === cur ? 'cur' : 'old'}" marker-end="url(#ah)"/>`).join('');
+    };
+    const placeLabel = (h) => {
+      hl.innerHTML = `<span class="hl-n">${cur + 1}</span>${h.packet ? `<span class="hl-pk">${h.packet}</span>` : ''}${h.label}`;
+      hl.className = `hop-label show ${h.tone || ''}`;
+    };
+    const fly = (h) => {
+      cancelAnimationFrame(anim);
+      const p = $('.edge.cur', el); if (!p || !h.packet) { pk.style.opacity = 0; return; }
+      const L = p.getTotalLength(), t0 = performance.now(), dur = h.from === h.to ? 900 : 1150;
+      pk.textContent = h.packet; pk.style.opacity = 1;
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const pt = p.getPointAtLength(L * e);
+        pk.style.left = `${pt.x}px`; pk.style.top = `${pt.y}px`;
+        if (k < 1) anim = requestAnimationFrame(step); else pk.classList.add('landed');
+      };
+      pk.classList.remove('landed');
+      anim = requestAnimationFrame(step);
+    };
+    const show = (i, animate = true) => {
+      cur = Math.max(-1, Math.min(i, s.steps.length - 1));
+      el.dataset.cur = cur; el.dataset.total = s.steps.length;
+      $('#pos', el).textContent = `${cur + 1}/${s.steps.length}`;
+      $$('.node', el).forEach((n) => n.classList.remove('active', 'touched'));
+      s.steps.slice(0, cur + 1).forEach((h) => [h.from, h.to].forEach((id) => nodeEl(id)?.classList.add('touched')));
+      draw();
+      if (hasLoot) {
+        const got = s.steps.slice(0, cur + 1).filter((h) => h.loot);
+        $('#loot', el).innerHTML = got.length ? got.map((h, k) => `<li class="${k === got.length - 1 && s.steps[cur] === h ? 'new' : ''}">${h.loot}</li>`).join('') : '<li class="muted">nada ainda…</li>';
+      }
+      if (cur < 0) { pk.style.opacity = 0; hl.className = 'hop-label'; $('#detail', el).innerHTML = '<p class="muted">Clique em <b>Próximo passo</b> (ou use a seta →) para animar a arquitetura.</p>'; return; }
+      const h = s.steps[cur];
+      [h.from, h.to, ...(h.highlight || [])].forEach((id) => nodeEl(id)?.classList.add('active'));
+      placeLabel(h);
+      if (animate) fly(h); else pk.style.opacity = 0;
+      $('#detail', el).innerHTML = `<h3 class="${h.tone || ''}">${cur + 1}. ${h.packet ? h.packet + ' ' : ''}${h.label}</h3><div class="prose">${h.detail || ''}</div>${h.code ? `<pre class="code">${esc(h.code)}</pre>` : ''}${h.defense ? `<div class="defense">🛡️ <b>Defesa:</b> ${h.defense}</div>` : ''}`;
+      if (cur === s.steps.length - 1 && s.outro) $('#detail', el).innerHTML += `<div class="${s.attack ? 'bad-box' : 'ok-box'}">${s.outro}</div>`;
+    };
+    $('#next', el).onclick = () => show(cur + 1);
+    $('#prev', el).onclick = () => show(cur - 1, false);
+    $('#restart', el).onclick = () => { clearInterval(timer); show(-1); };
+    $('#play', el).onclick = () => {
+      clearInterval(timer);
+      if (cur >= s.steps.length - 1) show(-1);
+      timer = setInterval(() => { if (cur >= s.steps.length - 1 || !document.body.contains(el)) return clearInterval(timer); show(cur + 1); }, 3200);
+      show(cur + 1);
+    };
+    $$('.node', el).forEach((n) => n.onclick = () => {
+      const i = s.steps.findIndex((h, k) => k > cur && (h.from === n.dataset.id || h.to === n.dataset.id));
+      if (i >= 0) show(i);
+    });
+    const onResize = () => { if (!document.body.contains(el)) return window.removeEventListener('resize', onResize); show(cur, false); };
+    window.addEventListener('resize', onResize);
+    show(-1);
+  },
+
+  story(el, s, ctx) {
+    el.innerHTML = `
+      <div class="badge">🧭 Cenário interativo</div>
+      <h1>${esc(s.title)}</h1>
+      <div class="prose">${s.intro || ''}</div>
       <div class="story" id="story"></div>`;
     const box = $('#story', el);
     const trail = [];
@@ -348,7 +372,6 @@ const Renderers = {
         trail.push({ text: n.text, choice: c.label, note: c.note });
         render(c.to);
       });
-      if (n.end === 'good') { Progress.see(ctx.key); Progress.award(qkey, pts, s.title); }
       const r = $('#restart', box);
       if (r) r.onclick = () => { trail.length = 0; render(s.start); };
       if (trail.length) box.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -359,20 +382,51 @@ const Renderers = {
   widget(el, s, ctx) {
     el.innerHTML = `${s.title ? `<div class="badge">🧪 Laboratório</div><h1>${esc(s.title)}</h1>` : ''}${s.intro ? `<div class="prose">${s.intro}</div>` : ''}<div class="widget"></div>`;
     Widgets[s.widget]($('.widget', el), s, ctx);
-    refreshChallengeBadges();
   },
 };
 
-function refreshChallengeBadges() {
-  $$('[data-challenge]').forEach((b) => {
-    const id = b.dataset.challenge;
-    const c = CHALLENGES[id];
-    const done = Progress.has(`ch:${id}`);
-    b.classList.toggle('done', done);
-    b.innerHTML = `${done ? '✅' : '🎯'} <b>${esc(c.title)}</b> <span class="pts">${c.points} pts</span><div class="muted">${esc(c.desc)}</div>`;
-  });
-}
-window.refreshChallengeBadges = refreshChallengeBadges;
 
-renderScore();
+// ---------------------------------------------------------------------------
+// Modo apresentação (palestras) e navegação pelo teclado
+// ---------------------------------------------------------------------------
+function togglePresent(force) {
+  const on = typeof force === 'boolean' ? force : !document.body.classList.contains('present');
+  document.body.classList.toggle('present', on);
+  localStorage.setItem('entra-lab-present', on ? '1' : '');
+  $('#presentBtn').textContent = on ? '✖ Sair da apresentação' : '🎤 Apresentar';
+  if (on) { const h = $('#keysHint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 3500); }
+  window.dispatchEvent(new Event('resize'));
+}
+window.togglePresent = togglePresent;
+
+function navStep(dir) {
+  const st = $('#step');
+  if (st && st.dataset.total !== undefined) {
+    const cur = +st.dataset.cur, total = +st.dataset.total;
+    if (dir > 0 && cur < total - 1) return $('#next', st).click();
+    if (dir < 0 && cur > -1) return $('#prev', st).click();
+  }
+  const links = $$('.nav a.btn');
+  const target = dir > 0 ? links[links.length - 1] : (links.length > 1 ? links[0] : null);
+  if (target && (dir < 0 ? target.textContent.includes('Anterior') : true)) location.hash = target.getAttribute('href');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && document.body.classList.contains('present'))) { e.preventDefault(); navStep(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); navStep(-1); }
+  else if (e.key === 'p' || e.key === 'P') togglePresent();
+  else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+  else if (e.key === 'Escape' && document.body.classList.contains('present') && !document.fullscreenElement) togglePresent(false);
+});
+
+function renderSpeakerChrome() {
+  const S = window.SPEAKER;
+  $('#speakerChip').innerHTML = `<img src="${S.photo}" alt=""><span>${esc(S.name)}</span><img class="chip-mvp" src="${S.mvpBadge}" alt="Microsoft MVP">`;
+  $('#presentFooter').innerHTML = `<img class="pf-photo" src="${S.photo}" alt=""><div><b>${esc(S.name)}</b><span>erickbmedeiros.com.br · github.com/ErickMedeiros</span></div><img class="pf-mvp" src="${S.mvpBadge}" alt="Microsoft MVP">`;
+  $('#presentBtn').onclick = () => togglePresent();
+}
+
+renderSpeakerChrome();
 route();
+if (localStorage.getItem('entra-lab-present')) togglePresent(true);

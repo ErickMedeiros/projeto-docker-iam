@@ -1,4 +1,4 @@
-/* Entra ID Lab — widgets interativos dos laboratórios */
+/* Identidade em Ação — widgets interativos dos laboratórios */
 'use strict';
 
 const W$ = (sel, root) => root.querySelector(sel);
@@ -6,7 +6,7 @@ const W$$ = (sel, root) => [...root.querySelectorAll(sel)];
 const wesc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const randStr = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
-const challengeBox = (id) => `<div class="challenge" data-challenge="${id}"></div>`;
+const challengeBox = () => '';
 const pretty = (o) => JSON.stringify(o, null, 2);
 
 function decodeJwt(token) {
@@ -154,7 +154,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
           W$('#redeemBad', root).onclick = () => redeem(false);
         }
       }
-      refreshChallengeBadges();
     }
 
     if (flow === 'client') {
@@ -200,7 +199,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
         };
         W$('#me', root).onclick = async () => { W$('#api', root).innerHTML = httpBlock('GET /graph/v1.0/me', await callGraph('/me', res.body.access_token)); };
       };
-      refreshChallengeBadges();
     }
 
     if (flow === 'device') {
@@ -236,7 +234,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
         };
         timer = setInterval(poll, b.interval * 1000);
       };
-      refreshChallengeBadges();
     }
 
     if (flow === 'refresh') {
@@ -260,7 +257,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
         const st = show(); if (!st || !old) { W$('#out', root).innerHTML = '<p class="muted">Use o refresh token pelo menos uma vez antes.</p>'; return; }
         W$('#out', root).innerHTML = httpBlock('POST /token (refresh_token ANTIGO)', await postForm(d.endpoints.token, { grant_type: 'refresh_token', client_id: st.clientId, refresh_token: old }));
       };
-      refreshChallengeBadges();
     }
   },
 
@@ -315,7 +311,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
       } catch { W$('#out', root).innerHTML = '<div class="bad-box">Carregue um token válido primeiro.</div>'; }
     };
     ta.oninput = () => { ta.dataset.tampered = ''; };
-    refreshChallengeBadges();
   },
 
   // -------------------------------------------------------------------------
@@ -435,7 +430,7 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
           <div id="result"></div>
         </div>
       </div>
-      <h3>🎯 Desafios — monte políticas que passem nos testes</h3>
+      <h3>🎯 Cenários de teste — monte políticas que passem em todos</h3>
       <p class="muted">Os testes usam apenas políticas <b>Ativadas</b>. Desafios resolvidos continuam valendo mesmo que você altere as políticas depois — mas tente deixar <b>todos</b> passando ao mesmo tempo, como num tenant real.</p>
       <div id="chals"></div>`;
 
@@ -498,7 +493,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
         return `<div class="ca-chal ${pass ? 'pass' : ''}">${challengeBox(c.id)}
           <table class="table small">${res.map((t) => `<tr><td>${t.got === t.expect ? '✅' : '❌'}</td><td>${wesc(scLabel(t.sc))}</td><td>esperado: ${OUT[t.expect]}</td><td>obtido: ${OUT[t.got]}</td></tr>`).join('')}</table></div>`;
       }).join('');
-      refreshChallengeBadges();
     };
 
     const refresh = () => { renderList(); renderWhatIf(); renderChals(); };
@@ -518,7 +512,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
         <table class="table small"><thead><tr><th>Data/hora</th><th>Usuário</th><th>Aplicativo</th><th>IP</th><th>Local</th><th>Status</th><th>Código</th><th>Detalhe</th></tr></thead><tbody>
         ${logs.length ? logs.map((l) => `<tr class="${l.result === 'Falha' ? 'fail' : l.result === 'Sucesso' && l.ip !== '10.0.0.15' ? 'pwned' : ''}"><td>${new Date(l.time).toLocaleString('pt-BR')}</td><td>${wesc(l.user)}</td><td>${wesc(l.app)}</td><td><code>${wesc(l.ip)}</code></td><td>${wesc(l.location)}</td><td>${wesc(l.result)}</td><td><code>${wesc(l.code)}</code></td><td>${wesc(l.detail)}</td></tr>`).join('') : '<tr><td colspan="8" class="muted">Nenhuma entrada ainda. Faça um login nos laboratórios.</td></tr>'}</tbody></table>`;
       W$('#reload', root).onclick = load;
-      if (window.refreshChallengeBadges) refreshChallengeBadges();
     };
     await load();
   },
@@ -619,7 +612,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
     W$('#reset', root).onclick = stepMail;
     W$$('[name=am]', root).forEach((r) => r.onchange = stepMail);
     stepMail();
-    refreshChallengeBadges();
   },
 
   // -------------------------------------------------------------------------
@@ -692,7 +684,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
       push(); timer = setInterval(push, 3200);
     };
     W$('#stop', root).onclick = () => { stop(); log('[*] parado.'); };
-    refreshChallengeBadges();
   },
 
   // -------------------------------------------------------------------------
@@ -748,7 +739,6 @@ grant_type=authorization_code&client_id=${wesc(pending.clientId)}&code=${wesc(cb
         } else W$('#fb', root).innerHTML = `<div class="bad-box">Revise a(s) pergunta(s) ${wrong.join(', ')}. Dica: filtre mentalmente as linhas com IP diferente do escritório.</div>`;
       };
     };
-    refreshChallengeBadges();
   },
 };
 window.Widgets = Widgets;

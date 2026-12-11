@@ -1,8 +1,8 @@
 services:
-  entra-id-lab:
+  identidade-em-acao:
     build: .
-    image: entra-id-lab:latest
-    container_name: entra-id-lab
+    image: identidade-em-acao:latest
+    container_name: identidade-em-acao
     ports:
       - "8080:8080"
     environment:

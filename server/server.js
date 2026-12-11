@@ -1,4 +1,4 @@
-// Entra ID Lab — servidor do laboratório interativo
+// Identidade em Ação — servidor da aula interativa de Microsoft Entra ID
 // - Serve o portal de aulas (public/)
 // - Emula um Identity Provider no estilo Entra ID (OAuth 2.0 / OIDC) com tokens JWT reais (RS256)
 // - Emula uma "Graph API" mínima para praticar 401/403, escopos e app roles
@@ -584,7 +584,7 @@ async function tokenEndpoint(req, res) {
   }
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8' };
 
 function serveStatic(req, res, p) {
   if (p === '/' || p === '') p = '/index.html';
@@ -603,7 +603,7 @@ http.createServer((req, res) => {
 }).listen(PORT, () => {
   console.log(`
   ╔══════════════════════════════════════════════════════════╗
-  ║   Entra ID Lab — laboratório interativo de IAM           ║
+  ║   Identidade em Ação — Microsoft Entra ID por dentro     ║
   ║   Abra no navegador:  http://localhost:${String(PORT).padEnd(18)}║
   ╚══════════════════════════════════════════════════════════╝
   Tenant simulado: ${TENANT.domain} (${TENANT.id})

@@ -1,56 +1,30 @@
-/* Entra ID Lab — conteúdo da aula.
+/* Identidade em Ação — conteúdo da aula.
  * Para criar/alterar aulas, edite este arquivo. Tipos de passo:
  *   text   { title, html }
- *   quiz   { question, options[], answer: índice | [índices], explain, hint, points }
- *   match  { title, intro, options[], items:[{prompt, answer, why}], points }
+ *   arch   ver js/architectures.js (arquitetura Azure animada)
  *   flow   { title, intro, attack?, defense?, actors:[{id,label,icon,tone}], messages:[{from,to,label,detail,code,tone:'bad'|'good'|'warn',loot,defense}], outro }
  *   story  { title, intro, start, nodes:{ id:{ text, choices:[{label,to,note}] | end:'good'|'bad', feedback } }, points }
  *   widget { title, intro, widget: 'oauthLab'|'jwt'|'caSim'|'signins', ...opções }
  */
 'use strict';
 
-const CHALLENGES = {
-  authcode:              { module: 'lab-oauth', points: 30, title: 'Obter tokens com Authorization Code + PKCE', desc: 'Faça login no IdP simulado e troque o code por tokens.' },
-  'graph-me':            { module: 'lab-oauth', points: 20, title: 'Chamar a API /me com sucesso', desc: 'Use o access token delegado para ler o próprio perfil.' },
-  'graph-403-delegated': { module: 'lab-oauth', points: 20, title: 'Receber um 403 com token delegado', desc: 'Chame /users com um token que só tem User.Read.' },
-  'client-cred':         { module: 'lab-oauth', points: 30, title: 'Token de aplicativo (client credentials)', desc: 'Autentique um daemon com client_id + segredo.' },
-  'graph-403-app':       { module: 'lab-oauth', points: 20, title: 'App sem permissão recebe 403', desc: 'Use o "Daemon Sem Permissão" para chamar /users.' },
-  'graph-users-app':     { module: 'lab-oauth', points: 20, title: 'Listar usuários como aplicativo', desc: 'Use o daemon que tem a app role User.Read.All.' },
-  'device-code':         { module: 'lab-oauth', points: 30, title: 'Concluir o fluxo Device Code', desc: 'Autentique um "dispositivo sem navegador".' },
-  refresh:               { module: 'lab-oauth', points: 20, title: 'Renovar com refresh token', desc: 'Obtenha um novo access token sem novo login.' },
-  'signin-fail':         { module: 'lab-oauth', points: 10, title: 'Encontrar uma falha nos sign-in logs', desc: 'Erre a senha (ou use a conta desligada) e ache o evento no log.' },
-  'jwt-decode':          { module: 'tokens', points: 10, title: 'Decodificar um JWT', desc: 'Abra um token no inspetor.' },
-  'jwt-tamper':          { module: 'tokens', points: 20, title: 'Provar que adulterar um token não funciona', desc: 'Altere o payload e veja a validação de assinatura falhar.' },
-  'ca-legacy':           { module: 'acesso-condicional', points: 30, title: 'CA: bloquear autenticação legada', desc: 'Legado bloqueado para todos; navegador continua funcionando.' },
-  'ca-admin-mfa':        { module: 'acesso-condicional', points: 30, title: 'CA: MFA para administradores', desc: 'Toda função administrativa faz MFA; usuários comuns no escritório não.' },
-  'ca-risk':             { module: 'acesso-condicional', points: 30, title: 'CA: bloquear entrada de risco alto', desc: 'Risco alto = bloqueio.' },
-  'ca-location':         { module: 'acesso-condicional', points: 30, title: 'CA: MFA fora da rede corporativa', desc: 'Qualquer usuário (inclusive convidados) fora do escritório faz MFA.' },
-  'aitm-demo':           { module: 'roubo-credenciais', points: 30, title: 'Ver um ataque AiTM roubar a sessão', desc: 'Caia no phishing (de propósito) e veja o proxy levar o cookie pós-MFA.' },
-  'aitm-passkey':        { module: 'roubo-credenciais', points: 30, title: 'Derrotar o AiTM com passkey', desc: 'Repita o ataque com passkey (FIDO2) e veja-o falhar.' },
-  'spray-run':           { module: 'ataques', points: 10, title: 'Executar um password spray (simulado)', desc: 'Veja como uma senha previsível cai em várias contas.' },
-  'spray-investigate':   { module: 'ataques', points: 40, title: 'Investigar o password spray no SOC', desc: 'Ache o IP, a conta comprometida e a correção.' },
-  'mfa-fatigue-report':  { module: 'ataques', points: 30, title: 'Resistir ao MFA fatigue e reportar', desc: 'Não aprove: reporte a atividade suspeita.' },
-  'mfa-number-matching': { module: 'ataques', points: 30, title: 'Ver o number matching barrar o bombardeio', desc: 'Repita com number matching ativado.' },
-  'ca-breakglass':       { module: 'acesso-condicional', points: 40, title: 'CA: proteger a conta de emergência', desc: 'A conta break-glass nunca pode ser travada pelas suas políticas.' },
-};
 
 const MODULES = [
   // ===========================================================================
   {
     id: 'intro', icon: '👋', title: 'Boas-vindas', duration: '5 min',
-    summary: 'Como funciona o laboratório, o tenant simulado e o sistema de pontos.',
+    summary: 'Como funciona o laboratório, o tenant simulado e a arquitetura por trás dele.',
     steps: [
-      { type: 'text', title: 'Bem-vindo ao Entra ID Lab', html: `
+      { type: 'text', title: 'Bem-vindo ao Identidade em Ação', html: `
         <p>Esta aula roda <b>inteira dentro de um container Docker</b>. Nada aqui toca um tenant real da Microsoft — por isso você pode errar à vontade.</p>
         <div class="cards3">
           <div class="mini"><b>📖 Conceitos</b><p>Textos curtos e diretos, com analogias e boas práticas de mercado.</p></div>
           <div class="mini"><b>🎬 Fluxos animados</b><p>Diagramas de sequência que você avança passo a passo, vendo cada requisição HTTP.</p></div>
           <div class="mini"><b>🧪 Laboratórios</b><p>Um provedor de identidade simulado emite <b>tokens JWT reais</b> que você usa contra uma API.</p></div>
         </div>
-        <p>A cada quiz, exercício e desafio você ganha pontos. Acompanhe no canto superior direito e na página <a href="#/placar">Placar</a>.</p>
         <h3>Como navegar</h3>
         <ul><li>Use <b>Próximo →</b> ou clique nas bolinhas acima para pular entre passos.</li>
-        <li>O menu lateral mostra seu progresso em cada módulo.</li>
+        <li>Teclas <b>← →</b> avançam as animações; <b>P</b> liga o modo apresentação.</li>
         <li>O progresso fica salvo <b>no seu navegador</b> (localStorage).</li></ul>` },
       { type: 'text', title: 'O que tem dentro do container', html: `
         <pre class="diagram">
@@ -79,7 +53,6 @@ const MODULES = [
           { from: 'portal', to: 'graph', label: 'GET /me com Bearer token', detail: '<p>A "Graph" do lab valida assinatura, audience, expiração e escopos — e devolve 200, 401 ou 403 como a real.</p>' },
           { from: 'graph', to: 'portal', label: '200 OK + seus dados', detail: '<p>Tudo isso acontece dentro do container: nada toca a Microsoft.</p>' },
         ], outro: 'Pronto: você já sabe navegar nos fluxos. Vermelho = ataque, verde = defesa.' },
-      { type: 'quiz', question: 'Ao executar este laboratório, onde ficam as identidades que você vai usar?', options: ['No tenant Microsoft da sua empresa', 'Em um diretório simulado dentro do container', 'Em um Active Directory local', 'Na conta pessoal Microsoft do aluno'], answer: 1, explain: 'Tudo é simulado no container — ambiente seguro para errar.' },
     ],
   },
 
@@ -133,16 +106,16 @@ const MODULES = [
           { from: 'idp', to: 'idp', label: 'Reconhece a sessão — sem pedir senha', detail: '<p>O Entra vê o cookie de sessão válido. <b>O Acesso Condicional é avaliado de novo</b> para este app (pode exigir MFA ou dispositivo).</p>', tone: 'good' },
           { from: 'idp', to: 'crm', label: 'Token do App B', detail: '<p>Login transparente. Um login → vários apps.</p>' },
         ], lootTitle: '🔑 Sessão criada', outro: '⚠️ Se um atacante roubar a <b>sessão</b> (cookie/PRT), ele ganha o SSO inteiro sem senha nem MFA. Veremos isso no módulo "Como atacantes roubam credenciais".' },
-      { type: 'quiz', question: 'Um usuário consegue entrar no Microsoft 365 mas recebe "acesso negado" ao abrir o app de RH. Qual etapa falhou?', options: ['Identificação', 'Autenticação', 'Autorização', 'Federação'], answer: 2, explain: 'Ele provou quem é (autenticou), mas não tem permissão para aquele recurso: falha de autorização. Em HTTP isso costuma ser 403, enquanto falha de autenticação é 401.' },
-      { type: 'match', title: 'AD DS ou Entra ID?', intro: '<p>Classifique cada conceito.</p>', options: ['AD DS (on-premises)', 'Microsoft Entra ID', 'Ambos (híbrido)'], points: 20, items: [
-        { prompt: 'Tickets Kerberos e NTLM', answer: 'AD DS (on-premises)' },
-        { prompt: 'Políticas de Acesso Condicional', answer: 'Microsoft Entra ID' },
-        { prompt: 'Group Policy Objects (GPO) e OUs', answer: 'AD DS (on-premises)' },
-        { prompt: 'Tokens OAuth 2.0 / OpenID Connect', answer: 'Microsoft Entra ID' },
-        { prompt: 'Usuário sincronizado via Entra Connect', answer: 'Ambos (híbrido)', why: 'O objeto nasce no AD DS e é projetado no Entra ID (onPremisesSyncEnabled = true).' },
-        { prompt: 'Privileged Identity Management (PIM)', answer: 'Microsoft Entra ID' },
-      ] },
-      { type: 'quiz', question: 'Quais afirmações sobre um tenant do Entra ID estão corretas?', options: ['É identificado por um GUID (Tenant ID)', 'Pode ter vários domínios verificados', 'Precisa de um controlador de domínio on-premises', 'Contém usuários, grupos, apps e políticas'], answer: [0, 1, 3], explain: 'O tenant é 100% nuvem; AD DS só entra em cenários híbridos.' },
+      { type: 'text', title: 'AD DS x Entra ID: onde vive cada conceito', html: `
+        
+        <table class="table"><thead><tr><th>Conceito</th><th>Onde vive</th><th>Por quê</th></tr></thead><tbody>
+          <tr><td>Tickets Kerberos e NTLM</td><td><b>AD DS (on-premises)</b></td><td class="muted"></td></tr>
+          <tr><td>Políticas de Acesso Condicional</td><td><b>Microsoft Entra ID</b></td><td class="muted"></td></tr>
+          <tr><td>Group Policy Objects (GPO) e OUs</td><td><b>AD DS (on-premises)</b></td><td class="muted"></td></tr>
+          <tr><td>Tokens OAuth 2.0 / OpenID Connect</td><td><b>Microsoft Entra ID</b></td><td class="muted"></td></tr>
+          <tr><td>Usuário sincronizado via Entra Connect</td><td><b>Ambos (híbrido)</b></td><td class="muted">O objeto nasce no AD DS e é projetado no Entra ID (onPremisesSyncEnabled = true).</td></tr>
+          <tr><td>Privileged Identity Management (PIM)</td><td><b>Microsoft Entra ID</b></td><td class="muted"></td></tr>
+        </tbody></table>` },
     ],
   },
 
@@ -196,14 +169,15 @@ const MODULES = [
           { from: 'idp', to: 'ten', label: 'Cria o Service Principal + concessões', detail: '<p>Surge um <b>Enterprise app</b> e objetos de concessão (<code>oauth2PermissionGrant</code> para delegadas, <code>appRoleAssignment</code> para de aplicativo).</p>', tone: 'warn' },
           { from: 'idp', to: 'saas', label: 'Tokens emitidos', detail: '<p>A partir daqui o app acessa os dados conforme o consentimento — até alguém <b>revogar</b>.</p>' },
         ], outro: 'Revise periodicamente <b>Enterprise apps → Permissões</b>. Consentimento é uma porta de entrada — veja o ataque de consent phishing no módulo de ataques.' },
-      { type: 'match', title: 'Que identidade usar?', intro: '<p>Para cada cenário, escolha o tipo de identidade mais adequado.</p>', options: ['Usuário Member', 'Usuário Guest (B2B)', 'Managed identity', 'App registration com certificado/federação', 'Grupo dinâmico'], items: [
-        { prompt: 'Uma Azure Function precisa ler segredos do Key Vault', answer: 'Managed identity', why: 'Recurso Azure → managed identity, sem segredo para gerenciar.' },
-        { prompt: 'Consultor de uma empresa parceira precisa acessar um site do SharePoint', answer: 'Usuário Guest (B2B)' },
-        { prompt: 'Um pipeline do GitHub Actions faz deploy no Azure', answer: 'App registration com certificado/federação', why: 'Workload identity federation: o GitHub troca seu token OIDC por um token do Entra — sem secret no repositório.' },
-        { prompt: 'Todos do departamento Financeiro devem receber acesso ao ERP automaticamente', answer: 'Grupo dinâmico' },
-        { prompt: 'Nova analista contratada pelo RH', answer: 'Usuário Member' },
-      ] },
-      { type: 'quiz', question: 'Um app SaaS multi-tenant é usado por 50 empresas. Quantos objetos <i>Application</i> e quantos <i>Service principals</i> existem?', options: ['50 Applications e 50 Service principals', '1 Application e 50 Service principals', '1 Application e 1 Service principal', '50 Applications e 1 Service principal'], answer: 1, explain: 'A definição (Application) fica no tenant do fornecedor; cada cliente recebe um service principal no próprio tenant quando consente.' },
+      { type: 'text', title: 'Qual identidade usar em cada cenário', html: `
+        
+        <table class="table"><thead><tr><th>Cenário</th><th>Identidade recomendada</th><th>Por quê</th></tr></thead><tbody>
+          <tr><td>Uma Azure Function precisa ler segredos do Key Vault</td><td><b>Managed identity</b></td><td class="muted">Recurso Azure → managed identity, sem segredo para gerenciar.</td></tr>
+          <tr><td>Consultor de uma empresa parceira precisa acessar um site do SharePoint</td><td><b>Usuário Guest (B2B)</b></td><td class="muted"></td></tr>
+          <tr><td>Um pipeline do GitHub Actions faz deploy no Azure</td><td><b>App registration com certificado/federação</b></td><td class="muted">Workload identity federation: o GitHub troca seu token OIDC por um token do Entra — sem secret no repositório.</td></tr>
+          <tr><td>Todos do departamento Financeiro devem receber acesso ao ERP automaticamente</td><td><b>Grupo dinâmico</b></td><td class="muted"></td></tr>
+          <tr><td>Nova analista contratada pelo RH</td><td><b>Usuário Member</b></td><td class="muted"></td></tr>
+        </tbody></table>` },
     ],
   },
 
@@ -280,9 +254,6 @@ const MODULES = [
           <tr><td>Fluxos</td><td>Auth Code, Device Code, OBO</td><td>Client Credentials</td></tr>
         </tbody></table>
         <div class="callout">🔐 <b>Boas práticas de consentimento:</b> restrinja o consentimento do usuário a apps de editores verificados com permissões de baixo risco, ative o <b>admin consent workflow</b> e revise periodicamente apps com permissões como <code>Mail.Read</code>, <code>Files.Read.All</code> ou <code>Directory.ReadWrite.All</code>.</div>` },
-      { type: 'quiz', question: 'Um SPA em React precisa chamar a Graph em nome do usuário. Qual fluxo usar?', options: ['Implicit flow', 'Client credentials com segredo no JavaScript', 'Authorization Code com PKCE', 'ROPC (enviar usuário e senha ao app)'], answer: 2, explain: 'SPAs são clientes públicos: não guardam segredo. Auth Code + PKCE é o padrão recomendado (e o que a MSAL.js 2+ usa).' },
-      { type: 'quiz', question: 'Um script noturno exporta todos os usuários para o sistema de RH, sem ninguém logado. O que ele precisa?', options: ['Permissão delegada User.Read', 'Permissão de aplicativo User.Read.All com consentimento de admin + fluxo client credentials', 'Uma conta de serviço com senha e MFA desabilitado', 'Device code flow agendado'], answer: 1, explain: 'Sem usuário → client credentials + permissão de aplicativo. Contas de "usuário de serviço" sem MFA são um anti-padrão (e conflitam com MFA obrigatório).' },
-      { type: 'quiz', question: 'O que o PKCE protege?', options: ['Impede que o usuário digite a senha errada', 'Impede que alguém que interceptou o authorization code o troque por tokens', 'Criptografa o access token', 'Substitui a necessidade de HTTPS'], answer: 1, explain: 'Sem o code_verifier original, o code roubado é inútil.' },
     ],
   },
 
@@ -326,15 +297,17 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
         ], outro: 'No próximo passo você testa a renovação e a rotação na prática.' },
       { type: 'widget', widget: 'oauthLab', flow: 'refresh', challenges: ['refresh'], title: 'Refresh token e rotação', intro: '' },
       { type: 'widget', widget: 'signins', challenge: true, challenges: ['signin-fail'], title: 'Sign-in logs', intro: '<p>Todo login (sucesso ou falha) gera um evento. No Entra real: <b>Monitoramento → Logs de entrada</b>, exportáveis para Log Analytics/Sentinel. Gere uma falha (senha errada ou conta desabilitada) e encontre-a aqui.</p>' },
-      { type: 'match', title: 'Troubleshooting: códigos AADSTS', intro: '<p>Os códigos de erro do Entra ID são seus melhores amigos no suporte. Associe cada código à causa. (Dica: vários deles você provocou nos laboratórios.)</p>', points: 30, options: ['Redirect URI não confere com o registrado', 'Aplicativo (client_id) não encontrado no tenant', 'Segredo do cliente inválido', 'Usuário ou senha inválidos', 'Conta desabilitada', 'Bloqueado por Acesso Condicional', 'Authorization code inválido, expirado ou já usado'], items: [
-        { prompt: '<code>AADSTS50011</code>', answer: 'Redirect URI não confere com o registrado' },
-        { prompt: '<code>AADSTS700016</code>', answer: 'Aplicativo (client_id) não encontrado no tenant', why: 'Também acontece quando o app existe, mas em OUTRO tenant.' },
-        { prompt: '<code>AADSTS7000215</code>', answer: 'Segredo do cliente inválido', why: 'Clássico: copiar o "Secret ID" no lugar do "Value".' },
-        { prompt: '<code>AADSTS50126</code>', answer: 'Usuário ou senha inválidos' },
-        { prompt: '<code>AADSTS50057</code>', answer: 'Conta desabilitada' },
-        { prompt: '<code>AADSTS53003</code>', answer: 'Bloqueado por Acesso Condicional' },
-        { prompt: '<code>AADSTS70008</code>', answer: 'Authorization code inválido, expirado ou já usado' },
-      ] },
+      { type: 'text', title: 'Troubleshooting: códigos AADSTS', html: `
+        <p>Os códigos de erro do Entra ID são seus melhores amigos no suporte. Vários deles você pode provocar nos laboratórios.</p>
+        <table class="table"><thead><tr><th>Código</th><th>Causa</th><th>Por quê</th></tr></thead><tbody>
+          <tr><td><code>AADSTS50011</code></td><td><b>Redirect URI não confere com o registrado</b></td><td class="muted"></td></tr>
+          <tr><td><code>AADSTS700016</code></td><td><b>Aplicativo (client_id) não encontrado no tenant</b></td><td class="muted">Também acontece quando o app existe, mas em OUTRO tenant.</td></tr>
+          <tr><td><code>AADSTS7000215</code></td><td><b>Segredo do cliente inválido</b></td><td class="muted">Clássico: copiar o "Secret ID" no lugar do "Value".</td></tr>
+          <tr><td><code>AADSTS50126</code></td><td><b>Usuário ou senha inválidos</b></td><td class="muted"></td></tr>
+          <tr><td><code>AADSTS50057</code></td><td><b>Conta desabilitada</b></td><td class="muted"></td></tr>
+          <tr><td><code>AADSTS53003</code></td><td><b>Bloqueado por Acesso Condicional</b></td><td class="muted"></td></tr>
+          <tr><td><code>AADSTS70008</code></td><td><b>Authorization code inválido, expirado ou já usado</b></td><td class="muted"></td></tr>
+        </tbody></table>` },
     ],
   },
 
@@ -377,17 +350,18 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
           { from: 'api', to: 'app', label: '200 / 401 / 403' },
         ] },
       { type: 'widget', widget: 'jwt', challenges: ['jwt-decode', 'jwt-tamper'], title: 'Inspetor de JWT', intro: '<p>Escolha um token gerado nos laboratórios (botões) ou cole um. Passe o olho nas explicações de cada claim.</p>' },
-      { type: 'quiz', question: 'Sua aplicação guarda as permissões do usuário em um banco. Qual claim usar como chave para identificar o usuário?', options: ['email', 'preferred_username / upn', 'oid (+ tid)', 'name'], answer: 2, explain: 'oid é imutável e único no tenant (com tid, único globalmente). E-mail e UPN podem mudar ou ser reaproveitados.' },
-      { type: 'match', title: 'Qual claim responde?', intro: '<p>Associe cada pergunta à claim que a responde.</p>', options: ['aud', 'iss', 'exp', 'scp', 'roles', 'amr', 'tid', 'idtyp'], items: [
-        { prompt: 'Este token foi emitido para a MINHA API?', answer: 'aud' },
-        { prompt: 'O usuário fez MFA?', answer: 'amr' },
-        { prompt: 'Quais permissões delegadas o app recebeu?', answer: 'scp' },
-        { prompt: 'Quais permissões de aplicativo o daemon tem?', answer: 'roles' },
-        { prompt: 'Quem emitiu este token?', answer: 'iss' },
-        { prompt: 'De qual organização é este usuário?', answer: 'tid' },
-        { prompt: 'Até quando posso aceitar este token?', answer: 'exp' },
-        { prompt: 'É um token de usuário ou de aplicativo?', answer: 'idtyp' },
-      ] },
+      { type: 'text', title: 'Qual claim responde cada pergunta', html: `
+        
+        <table class="table"><thead><tr><th>Pergunta</th><th>Claim</th></tr></thead><tbody>
+          <tr><td>Este token foi emitido para a MINHA API?</td><td><b>aud</b></td></tr>
+          <tr><td>O usuário fez MFA?</td><td><b>amr</b></td></tr>
+          <tr><td>Quais permissões delegadas o app recebeu?</td><td><b>scp</b></td></tr>
+          <tr><td>Quais permissões de aplicativo o daemon tem?</td><td><b>roles</b></td></tr>
+          <tr><td>Quem emitiu este token?</td><td><b>iss</b></td></tr>
+          <tr><td>De qual organização é este usuário?</td><td><b>tid</b></td></tr>
+          <tr><td>Até quando posso aceitar este token?</td><td><b>exp</b></td></tr>
+          <tr><td>É um token de usuário ou de aplicativo?</td><td><b>idtyp</b></td></tr>
+        </tbody></table>` },
     ],
   },
 
@@ -434,24 +408,24 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
           { from: 'idp', to: 'idp', label: 'Valida com a chave pública cadastrada', tone: 'good' },
           { from: 'idp', to: 'user', label: 'Logado — sem senha', tone: 'good' },
         ], outro: 'Em um domínio falso o autenticador não tem chave para aquela origem: <b>não há nada para roubar</b>. Você verá isso ao vivo no módulo de roubo de credenciais.' },
-      { type: 'match', title: 'Classifique os métodos', options: ['Resistente a phishing', 'MFA, mas phishável', 'Não é MFA'], items: [
-        { prompt: 'Passkey FIDO2 em chave de segurança', answer: 'Resistente a phishing' },
-        { prompt: 'Windows Hello for Business', answer: 'Resistente a phishing' },
-        { prompt: 'Código por SMS', answer: 'MFA, mas phishável', why: 'Também vulnerável a SIM swap.' },
-        { prompt: 'Push no Authenticator com number matching', answer: 'MFA, mas phishável', why: 'Number matching reduz MFA fatigue, mas um proxy AiTM ainda pode capturar a sessão.' },
-        { prompt: 'Senha longa e complexa', answer: 'Não é MFA' },
-        { prompt: 'Autenticação baseada em certificado (CBA)', answer: 'Resistente a phishing' },
-        { prompt: 'Senha + pergunta de segurança', answer: 'Não é MFA', why: 'Dois fatores da mesma categoria ("algo que você sabe") não são multifator.' },
-      ] },
-      { type: 'quiz', question: 'Um usuário relata ter recebido 30 notificações de aprovação de MFA às 3h da manhã. O que isso indica e qual a melhor ação?', options: ['Bug do app — reinstalar o Authenticator', 'Senha comprometida + ataque de MFA fatigue: redefinir a senha, revogar sessões e migrar para métodos resistentes a phishing', 'Normal — sincronização de e-mail', 'Desativar o MFA do usuário para evitar incômodo'], answer: 1, explain: 'Se há prompts de MFA, o atacante já passou da senha. Responda ao incidente e reduza a superfície: number matching, contexto geográfico, passkeys.' },
-      { type: 'quiz', question: 'Qual recurso permite exigir especificamente "MFA resistente a phishing" para administradores no Acesso Condicional?', options: ['Security Defaults', 'Authentication strengths', 'SSPR', 'Named locations'], answer: 1 },
+      { type: 'text', title: 'Classificação dos métodos de autenticação', html: `
+        
+        <table class="table"><thead><tr><th>Método</th><th>Classificação</th><th>Por quê</th></tr></thead><tbody>
+          <tr><td>Passkey FIDO2 em chave de segurança</td><td><b>Resistente a phishing</b></td><td class="muted"></td></tr>
+          <tr><td>Windows Hello for Business</td><td><b>Resistente a phishing</b></td><td class="muted"></td></tr>
+          <tr><td>Código por SMS</td><td><b>MFA, mas phishável</b></td><td class="muted">Também vulnerável a SIM swap.</td></tr>
+          <tr><td>Push no Authenticator com number matching</td><td><b>MFA, mas phishável</b></td><td class="muted">Number matching reduz MFA fatigue, mas um proxy AiTM ainda pode capturar a sessão.</td></tr>
+          <tr><td>Senha longa e complexa</td><td><b>Não é MFA</b></td><td class="muted"></td></tr>
+          <tr><td>Autenticação baseada em certificado (CBA)</td><td><b>Resistente a phishing</b></td><td class="muted"></td></tr>
+          <tr><td>Senha + pergunta de segurança</td><td><b>Não é MFA</b></td><td class="muted">Dois fatores da mesma categoria ("algo que você sabe") não são multifator.</td></tr>
+        </tbody></table>` },
     ],
   },
 
   // ===========================================================================
   {
     id: 'acesso-condicional', icon: '⚖️', title: 'Acesso Condicional', duration: '35 min',
-    summary: 'O motor de políticas Zero Trust do Entra ID — com simulador What If e desafios.',
+    summary: 'O motor de políticas Zero Trust do Entra ID — com simulador What If e cenários de teste.',
     steps: [
       { type: 'text', title: 'Se… então…', html: `
         <p>O <b>Acesso Condicional (CA)</b> é o motor de políticas do Entra ID. Cada política é um <b>"SE &lt;sinais&gt; ENTÃO &lt;decisão&gt;"</b> avaliado <b>depois</b> da autenticação primária.</p>
@@ -502,8 +476,6 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
         <li>Embaixo: <b>5 desafios</b> com testes automáticos. Eles ficam verdes quando suas políticas produzem o resultado esperado.</li></ul>
         <p>Dica de profissional: nomeie as políticas com um padrão (ex.: <code>CA001-Global-BlockLegacyAuth</code>) — em tenants reais são dezenas.</p>` },
       { type: 'widget', widget: 'caSim', challenges: ['ca-legacy', 'ca-admin-mfa', 'ca-risk', 'ca-location', 'ca-breakglass'], title: 'Simulador de Acesso Condicional', intro: '' },
-      { type: 'quiz', question: 'Política A (todos os usuários, todos os apps): exigir MFA. Política B (grupo Vendas, Portal Vendas): exigir dispositivo em conformidade. A Ana (Vendas) acessa o Portal Vendas. O que ela precisa?', options: ['Só MFA — a política A vem primeiro', 'Só dispositivo em conformidade — a B é mais específica', 'MFA E dispositivo em conformidade', 'Qualquer um dos dois'], answer: 2, explain: 'Não existe ordem nem "mais específica": todas as políticas aplicáveis são combinadas com E.' },
-      { type: 'quiz', question: 'Qual é a forma mais segura de implantar uma nova política de CA que afeta todos os usuários?', options: ['Ativar direto numa sexta à noite', 'Criar em modo Somente relatório, analisar o impacto nos logs/workbook, comunicar, e então ativar — com break-glass excluída', 'Testar só com a própria conta de Global Admin', 'Desativar o MFA durante o teste'], answer: 1 },
     ],
   },
 
@@ -548,18 +520,19 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
           <tr><td>Uso</td><td>Só emergência; sem licença, sem caixa de correio, sem uso diário</td><td>Menos superfície de ataque</td></tr>
           <tr><td>Processo</td><td>Runbook escrito, dupla custódia, registro de cada uso</td><td>Às 3h da manhã ninguém deve improvisar</td></tr>
         </tbody></table>` },
-      { type: 'match', title: 'Auditoria: conserte a conta de emergência', intro: '<p>Você herdou o tenant e encontrou esta configuração na conta <code>emergencia@contoso.com</code>. Escolha a configuração correta para cada item.</p>', points: 40, options: [],
-        items: [
-          { prompt: '🌐 Domínio do UPN', options: ['contoso.com (federado com AD FS)', 'contoso.onmicrosoft.com (gerenciado pelo Entra)'], answer: 'contoso.onmicrosoft.com (gerenciado pelo Entra)', why: 'Se o AD FS cair, contas federadas não autenticam.' },
-          { prompt: '🏗️ Origem da conta', options: ['Sincronizada do AD local', 'Criada direto no Entra (cloud-only)'], answer: 'Criada direto no Entra (cloud-only)', why: 'Não depende do AD, da sincronização nem de quem administra o on-premises.' },
-          { prompt: '👑 Global Administrator', options: ['Elegível no PIM, com aprovação', 'Ativo e permanente'], answer: 'Ativo e permanente', why: 'Em uma emergência o aprovador ou o próprio PIM podem estar inacessíveis.' },
-          { prompt: '🔑 Método de autenticação', options: ['SMS para o celular do gerente de TI', 'Authenticator no celular pessoal do admin', 'Chaves FIDO2 guardadas em cofres separados'], answer: 'Chaves FIDO2 guardadas em cofres separados', why: 'Resistente a phishing, atende o MFA obrigatório e não depende de uma pessoa.' },
-          { prompt: '⚖️ Acesso Condicional', options: ['Incluída em todas as políticas, como qualquer admin', 'Excluída (por grupo dedicado) das políticas que podem trancar o tenant'], answer: 'Excluída (por grupo dedicado) das políticas que podem trancar o tenant' },
-          { prompt: '🚨 Monitoramento', options: ['Revisar os logs uma vez por ano', 'Alerta imediato a cada login (Log Analytics/Sentinel)'], answer: 'Alerta imediato a cada login (Log Analytics/Sentinel)' },
-          { prompt: '🔢 Quantidade', options: ['1 conta', '2 ou mais contas, com credenciais diferentes'], answer: '2 ou mais contas, com credenciais diferentes' },
-          { prompt: '🧪 Testes', options: ['Nunca — só usar na emergência', 'Validar o login periodicamente e após mudanças relevantes'], answer: 'Validar o login periodicamente e após mudanças relevantes', why: 'A pior hora para descobrir que a chave FIDO2 foi resetada é durante o incidente.' },
-          { prompt: '👤 Vínculo', options: ['Conta pessoal do CTO, que "sempre está disponível"', 'Conta genérica, não associada a um funcionário'], answer: 'Conta genérica, não associada a um funcionário' },
-        ] },
+      { type: 'text', title: 'Auditoria da conta de emergência: o que encontramos x o correto', html: `
+        <p>Configurações reais que aparecem em auditorias de tenants — e o que deveria estar lá.</p>
+        <table class="table"><thead><tr><th>Item</th><th>Encontrado</th><th>Configuração correta</th><th>Por quê</th></tr></thead><tbody>
+          <tr><td>🌐 Domínio do UPN</td><td class="muted">❌ contoso.com (federado com AD FS)</td><td><b>✅ contoso.onmicrosoft.com (gerenciado pelo Entra)</b></td><td class="muted">Se o AD FS cair, contas federadas não autenticam.</td></tr>
+          <tr><td>🏗️ Origem da conta</td><td class="muted">❌ Sincronizada do AD local</td><td><b>✅ Criada direto no Entra (cloud-only)</b></td><td class="muted">Não depende do AD, da sincronização nem de quem administra o on-premises.</td></tr>
+          <tr><td>👑 Global Administrator</td><td class="muted">❌ Elegível no PIM, com aprovação</td><td><b>✅ Ativo e permanente</b></td><td class="muted">Em uma emergência o aprovador ou o próprio PIM podem estar inacessíveis.</td></tr>
+          <tr><td>🔑 Método de autenticação</td><td class="muted">❌ SMS para o celular do gerente de TI · Authenticator no celular pessoal do admin</td><td><b>✅ Chaves FIDO2 guardadas em cofres separados</b></td><td class="muted">Resistente a phishing, atende o MFA obrigatório e não depende de uma pessoa.</td></tr>
+          <tr><td>⚖️ Acesso Condicional</td><td class="muted">❌ Incluída em todas as políticas, como qualquer admin</td><td><b>✅ Excluída (por grupo dedicado) das políticas que podem trancar o tenant</b></td><td class="muted"></td></tr>
+          <tr><td>🚨 Monitoramento</td><td class="muted">❌ Revisar os logs uma vez por ano</td><td><b>✅ Alerta imediato a cada login (Log Analytics/Sentinel)</b></td><td class="muted"></td></tr>
+          <tr><td>🔢 Quantidade</td><td class="muted">❌ 1 conta</td><td><b>✅ 2 ou mais contas, com credenciais diferentes</b></td><td class="muted"></td></tr>
+          <tr><td>🧪 Testes</td><td class="muted">❌ Nunca — só usar na emergência</td><td><b>✅ Validar o login periodicamente e após mudanças relevantes</b></td><td class="muted">A pior hora para descobrir que a chave FIDO2 foi resetada é durante o incidente.</td></tr>
+          <tr><td>👤 Vínculo</td><td class="muted">❌ Conta pessoal do CTO, que "sempre está disponível"</td><td><b>✅ Conta genérica, não associada a um funcionário</b></td><td class="muted"></td></tr>
+        </tbody></table>` },
       { type: 'flow', title: 'Monitoramento: todo uso vira alerta', defense: true, intro: '<p>Como garantir que ninguém use a break-glass em silêncio (incluindo um atacante que a comprometeu).</p>',
         actors: [{ id: 'bg', label: 'Conta break-glass', icon: '🆘' }, { id: 'idp', label: 'Entra ID', icon: '🛡️' }, { id: 'la', label: 'Log Analytics', icon: '📊' }, { id: 'rule', label: 'Regra de alerta', icon: '⏰' }, { id: 'soc', label: 'SOC / Teams', icon: '🚨' }],
         messages: [
@@ -595,8 +568,6 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
         e_sleep: { end: 'bad', text: '😴 Você dorme. A chave FIDO2 ficou na mesa.', feedback: 'Faltou fechar o ciclo: devolver credenciais, documentar, explicar o alerta e corrigir a causa (mudança sem report-only).' },
         e_good: { end: 'good', text: '📝 Incidente registrado: causa raiz = política ativada sem modo somente relatório. Ação: toda mudança de CA passa 7 dias em report-only, com revisão por pares.', feedback: 'Runbook seguido, dupla custódia respeitada, correção mínima, alerta confirmado e lição aprendida.' },
       } },
-      { type: 'quiz', question: 'Com o MFA obrigatório nos portais de administração da Microsoft, como a conta break-glass deve se autenticar?', options: ['Excluí-la do MFA via Acesso Condicional', 'Com método resistente a phishing, como chave FIDO2/passkey ou certificado, guardado com dupla custódia', 'SMS para o celular do diretor', 'Senha longa compartilhada no chat do time'], answer: 1, explain: 'O MFA obrigatório não é controlado por políticas de CA. FIDO2 e CBA atendem o requisito sem depender do celular de alguém.' },
-      { type: 'quiz', question: 'Qual destas é um sinal de que a break-glass pode ter sido comprometida?', options: ['Login validado no teste trimestral, registrado no runbook', 'Um login às 3h sem nenhum registro de abertura do cofre', 'O alerta do SOC disparou durante um incidente documentado', 'A conta não tem licença'], answer: 1, explain: 'Todo uso precisa bater com o runbook. Uso sem registro = incidente imediato.' },
     ],
   },
 
@@ -617,19 +588,19 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
         <li>Restrinja por <b>Unidades Administrativas</b> (ex.: helpdesk da filial de Recife só gerencia usuários de Recife).</li>
         <li>Nada de atribuição permanente para funções privilegiadas: use <b>PIM</b>.</li>
         <li>Contas administrativas <b>separadas</b> e cloud-only (ex.: <code>adm-carla@…</code>).</li></ul>` },
-      { type: 'match', title: 'Escolha a função de menor privilégio', intro: '<p>Para cada pedido que chegou ao time de identidade, escolha a função <b>mais restrita</b> que atende. (Global Administrator nunca é a resposta certa aqui. 😉)</p>', points: 40,
-        options: ['Global Administrator', 'Global Reader', 'User Administrator', 'Helpdesk Administrator', 'Password Administrator', 'License Administrator', 'Application Administrator', 'Application Developer', 'Conditional Access Administrator', 'Security Reader', 'Privileged Role Administrator'],
-        items: [
-          { prompt: 'Suporte N1 precisa redefinir senhas de usuários comuns', answer: ['Helpdesk Administrator', 'Password Administrator'], wrongWhy: 'Procure uma função focada em senhas/helpdesk.' },
-          { prompt: 'Analista precisa criar usuários e gerenciar grupos', answer: 'User Administrator' },
-          { prompt: 'Auditor externo precisa VER todas as configurações do tenant, sem alterar nada', answer: 'Global Reader' },
-          { prompt: 'Time de licenciamento atribui licenças do Microsoft 365', answer: 'License Administrator' },
-          { prompt: 'Arquiteto vai criar e manter as políticas de Acesso Condicional', answer: 'Conditional Access Administrator' },
-          { prompt: 'Analista do SOC precisa ler relatórios e alertas de segurança', answer: 'Security Reader' },
-          { prompt: 'Time de apps configura SSO SAML de qualquer enterprise app', answer: 'Application Administrator' },
-          { prompt: 'Desenvolvedor só precisa registrar os próprios apps (com criação bloqueada para usuários)', answer: 'Application Developer' },
-          { prompt: 'Responsável por administrar atribuições de funções e configurações do PIM', answer: 'Privileged Role Administrator' },
-        ] },
+      { type: 'text', title: 'Função de menor privilégio para cada pedido', html: `
+        <p>Global Administrator nunca é a resposta. 😉</p>
+        <table class="table"><thead><tr><th>Pedido que chegou ao time de identidade</th><th>Função mais restrita que atende</th></tr></thead><tbody>
+          <tr><td>Suporte N1 precisa redefinir senhas de usuários comuns</td><td><b>Helpdesk Administrator <i>ou</i> Password Administrator</b></td></tr>
+          <tr><td>Analista precisa criar usuários e gerenciar grupos</td><td><b>User Administrator</b></td></tr>
+          <tr><td>Auditor externo precisa VER todas as configurações do tenant, sem alterar nada</td><td><b>Global Reader</b></td></tr>
+          <tr><td>Time de licenciamento atribui licenças do Microsoft 365</td><td><b>License Administrator</b></td></tr>
+          <tr><td>Arquiteto vai criar e manter as políticas de Acesso Condicional</td><td><b>Conditional Access Administrator</b></td></tr>
+          <tr><td>Analista do SOC precisa ler relatórios e alertas de segurança</td><td><b>Security Reader</b></td></tr>
+          <tr><td>Time de apps configura SSO SAML de qualquer enterprise app</td><td><b>Application Administrator</b></td></tr>
+          <tr><td>Desenvolvedor só precisa registrar os próprios apps (com criação bloqueada para usuários)</td><td><b>Application Developer</b></td></tr>
+          <tr><td>Responsável por administrar atribuições de funções e configurações do PIM</td><td><b>Privileged Role Administrator</b></td></tr>
+        </tbody></table>` },
       { type: 'text', title: 'Privileged Identity Management (PIM)', html: `
         <p>O PIM transforma privilégio <b>permanente</b> em privilégio <b>sob demanda</b> (just-in-time).</p>
         <div class="cards3">
@@ -647,7 +618,6 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
           { from: 'pim', to: 'dir', label: 'Atribuição ATIVA com expiração', detail: '<p>A função aparece no token como <code>wids</code> nas próximas emissões.</p>' },
           { from: 'dir', to: 'dir', label: 'Expira sozinha em 2h · tudo auditado', detail: '<p>Sem "esqueci de remover o acesso". Os logs de auditoria do PIM alimentam o SIEM.</p>' },
         ] },
-      { type: 'quiz', question: 'Qual destas é a MELHOR prática para Global Administrators?', options: ['Todos os admins de TI com GA permanente para agilizar', 'Poucos GAs, elegíveis via PIM com aprovação e MFA resistente a phishing, + 2 contas break-glass monitoradas', 'Um único GA compartilhado pela equipe', 'GA na conta do dia a dia do usuário, que também lê e-mail'], answer: 1 },
     ],
   },
 
@@ -675,14 +645,16 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
           <li><b>Access Reviews</b>: gestores ou donos recertificam periodicamente quem deve manter o acesso. Pode remover automaticamente quem não for aprovado.</li>
         </ul>
         <div class="callout">💥 O <b>Mover</b> é o mais esquecido: o colaborador acumula acessos de cada área por onde passou (<i>privilege creep</i>).</div>` },
-      { type: 'match', title: 'Evento → ação de governança', options: ['Provisionamento do RH + grupos dinâmicos + Temporary Access Pass', 'Atributos atualizados; grupos/pacotes recalculados e acessos antigos removidos', 'Desabilitar conta, revogar sessões, remover licenças e grupos', 'Access package com expiração automática', 'Access review recorrente', 'Ativação just-in-time no PIM'], items: [
-        { prompt: 'Nova colaboradora cadastrada no sistema de RH', answer: 'Provisionamento do RH + grupos dinâmicos + Temporary Access Pass' },
-        { prompt: 'Colaborador transferido de Vendas para Financeiro', answer: 'Atributos atualizados; grupos/pacotes recalculados e acessos antigos removidos' },
-        { prompt: 'Colaborador desligado hoje', answer: 'Desabilitar conta, revogar sessões, remover licenças e grupos', why: 'Desabilitar não basta: revogue as sessões/refresh tokens (revokeSignInSessions) — CAE ajuda a aplicar isso rápido.' },
-        { prompt: 'Consultor externo precisa de acesso por 90 dias', answer: 'Access package com expiração automática' },
-        { prompt: 'Gestor deve confirmar a cada trimestre quem acessa o ERP', answer: 'Access review recorrente' },
-        { prompt: 'Admin precisa de privilégio elevado para uma mudança agendada', answer: 'Ativação just-in-time no PIM' },
-      ] },
+      { type: 'text', title: 'Evento → ação de governança', html: `
+        
+        <table class="table"><thead><tr><th>Evento</th><th>Ação</th><th>Por quê</th></tr></thead><tbody>
+          <tr><td>Nova colaboradora cadastrada no sistema de RH</td><td><b>Provisionamento do RH + grupos dinâmicos + Temporary Access Pass</b></td><td class="muted"></td></tr>
+          <tr><td>Colaborador transferido de Vendas para Financeiro</td><td><b>Atributos atualizados; grupos/pacotes recalculados e acessos antigos removidos</b></td><td class="muted"></td></tr>
+          <tr><td>Colaborador desligado hoje</td><td><b>Desabilitar conta, revogar sessões, remover licenças e grupos</b></td><td class="muted">Desabilitar não basta: revogue as sessões/refresh tokens (revokeSignInSessions) — CAE ajuda a aplicar isso rápido.</td></tr>
+          <tr><td>Consultor externo precisa de acesso por 90 dias</td><td><b>Access package com expiração automática</b></td><td class="muted"></td></tr>
+          <tr><td>Gestor deve confirmar a cada trimestre quem acessa o ERP</td><td><b>Access review recorrente</b></td><td class="muted"></td></tr>
+          <tr><td>Admin precisa de privilégio elevado para uma mudança agendada</td><td><b>Ativação just-in-time no PIM</b></td><td class="muted"></td></tr>
+        </tbody></table>` },
       { type: 'flow', title: 'Leaver automatizado: do RH ao corte de acesso', defense: true, intro: '<p>Desligamento bem feito em minutos, sem depender de alguém lembrar de cada sistema.</p>',
         actors: [{ id: 'rh', label: 'Sistema de RH', icon: '🏢' }, { id: 'idp', label: 'Entra ID', icon: '🛡️' }, { id: 'lcw', label: 'Lifecycle Workflows', icon: '🔁' }, { id: 'saas', label: 'SaaS (via SCIM)', icon: '☁️' }],
         messages: [
@@ -702,7 +674,6 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
           { from: 'ar', to: 'grp', label: 'Aplica automaticamente: remove os 4', tone: 'good' },
           { from: 'ar', to: 'adm', label: 'Relatório para auditoria (SOX, ISO 27001)', tone: 'good' },
         ] },
-      { type: 'quiz', question: 'No laboratório, o login de diego.ex@contoso-lab.local falha com AADSTS50057. Em um processo de Leaver completo, o que mais deveria ter acontecido além de desabilitar a conta?', options: ['Nada — desabilitar resolve tudo instantaneamente', 'Revogar sessões e refresh tokens, remover de grupos/licenças, rotacionar segredos de apps que ele possuía e transferir dados', 'Excluir a conta imediatamente sem backup', 'Trocar a senha e manter habilitada'], answer: 1, explain: 'Tokens já emitidos podem continuar válidos até expirarem; apps em que ele era owner continuam com segredos que ele conhecia.' },
     ],
   },
 
@@ -776,16 +747,17 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
           { from: 'atk', to: 'idp', label: 'Registra o próprio app autenticador', tone: 'bad', loot: 'Método de MFA do atacante (persistência)', defense: 'Alertas para "método de autenticação registrado" e CA exigindo local/dispositivo confiável para registro de informações de segurança.' },
           { from: 'idp', to: 'atk', label: 'Acesso como Bruno (Helpdesk Admin!)', tone: 'bad', loot: 'Conta com privilégio administrativo' },
         ], outro: 'Contas administrativas devem ter regras ainda mais rígidas de reset — e o helpdesk nunca deve conseguir resetar MFA de admins sem um segundo par de olhos.' },
-      { type: 'match', title: 'Legítimo ou phishing?', intro: '<p>Olhe o <b>domínio real</b> de cada endereço: é a parte imediatamente antes do primeiro <code>/</code> — lida da direita para a esquerda.</p>', points: 30, options: ['Legítimo', 'Phishing'], items: [
-        { prompt: '<code>https://login.microsoftonline.com/common/oauth2/v2.0/authorize</code>', answer: 'Legítimo' },
-        { prompt: '<code>https://login.microsoftonline.com.secure-auth.co/</code>', answer: 'Phishing', why: 'O domínio real é <b>secure-auth.co</b>; o resto é subdomínio decorativo.' },
-        { prompt: '<code>https://Iogin.microsoftonline.com</code> (com "I" maiúsculo no lugar do "l")', answer: 'Phishing', why: 'Ataque de homógrafo/typosquatting.' },
-        { prompt: '<code>https://mysignins.microsoft.com/security-info</code>', answer: 'Legítimo' },
-        { prompt: 'Mensagem no Teams de "TI": "digite o código K7Q2-PLM em microsoft.com/devicelogin para entrar na reunião"', answer: 'Phishing', why: 'O site é real, mas o código foi gerado pelo atacante: device code phishing.' },
-        { prompt: '<code>https://contoso.sharepoint.com.document-view.net/arquivo.pdf</code>', answer: 'Phishing' },
-        { prompt: '<code>https://contoso.sharepoint.com/sites/Financeiro</code>', answer: 'Legítimo' },
-      ] },
-      { type: 'quiz', question: 'Qual controle derrota, sozinho, tanto o phishing clássico quanto o AiTM?', options: ['Senha com 20 caracteres', 'Push com number matching', 'Passkey / Windows Hello for Business (resistente a phishing)', 'Trocar a senha a cada 30 dias'], answer: 2, explain: 'Number matching resolve MFA fatigue, mas no AiTM a vítima vê a tela (falsa) e digita o número. Só a vinculação criptográfica à origem resolve.' },
+      { type: 'text', title: 'Legítimo ou phishing?', html: `
+        <p>Olhe o <b>domínio real</b>: a parte imediatamente antes do primeiro <code>/</code>, lida da direita para a esquerda.</p>
+        <table class="table"><thead><tr><th>Endereço / mensagem</th><th>Veredito</th><th>Por quê</th></tr></thead><tbody>
+          <tr><td><code>https://login.microsoftonline.com/common/oauth2/v2.0/authorize</code></td><td><b>Legítimo</b></td><td class="muted"></td></tr>
+          <tr><td><code>https://login.microsoftonline.com.secure-auth.co/</code></td><td><b>Phishing</b></td><td class="muted">O domínio real é <b>secure-auth.co</b>; o resto é subdomínio decorativo.</td></tr>
+          <tr><td><code>https://Iogin.microsoftonline.com</code> (com "I" maiúsculo no lugar do "l")</td><td><b>Phishing</b></td><td class="muted">Ataque de homógrafo/typosquatting.</td></tr>
+          <tr><td><code>https://mysignins.microsoft.com/security-info</code></td><td><b>Legítimo</b></td><td class="muted"></td></tr>
+          <tr><td>Mensagem no Teams de "TI": "digite o código K7Q2-PLM em microsoft.com/devicelogin para entrar na reunião"</td><td><b>Phishing</b></td><td class="muted">O site é real, mas o código foi gerado pelo atacante: device code phishing.</td></tr>
+          <tr><td><code>https://contoso.sharepoint.com.document-view.net/arquivo.pdf</code></td><td><b>Phishing</b></td><td class="muted"></td></tr>
+          <tr><td><code>https://contoso.sharepoint.com/sites/Financeiro</code></td><td><b>Legítimo</b></td><td class="muted"></td></tr>
+        </tbody></table>` },
     ],
   },
 
@@ -885,18 +857,19 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
         e_aware: { end: 'bad', text: '📧 E-mail enviado.', feedback: 'Conscientização ajuda, mas não substitui controle técnico. A causa raiz era uma conta sem MFA.' },
         e_good: { end: 'good', text: '🛡️ Políticas criadas, primeiro em somente relatório, depois ativadas. Incidente documentado com linha do tempo.', feedback: 'Contenção → erradicação → recuperação → lições aprendidas, na ordem certa.' },
       } },
-      { type: 'match', title: 'Investigue os sinais', intro: '<p>Você está no SOC. Associe cada sinal ao ataque mais provável.</p>', points: 30, options: ['Password spray', 'MFA fatigue', 'AiTM / roubo de token de sessão', 'Consent phishing', 'Device code phishing', 'Viagem impossível', 'Escalada via service principal'], items: [
-        { prompt: 'Centenas de contas com 1–2 falhas de senha cada (AADSTS50126), vindas da mesma faixa de IPs', answer: 'Password spray' },
-        { prompt: 'Usuário recebe dezenas de pedidos de aprovação no Authenticator de madrugada', answer: 'MFA fatigue' },
-        { prompt: 'Login com MFA bem-sucedido; minutos depois a mesma sessão é usada de outro país e um forwarding rule é criado na caixa', answer: 'AiTM / roubo de token de sessão' },
-        { prompt: 'App desconhecido "PDF Viewer Online" com Mail.Read e Files.Read.All consentido por 40 usuários', answer: 'Consent phishing' },
-        { prompt: 'E-mail interno pede para "validar sua conta" digitando um código em microsoft.com/devicelogin', answer: 'Device code phishing' },
-        { prompt: 'Login em São Paulo e, 20 minutos depois, em Frankfurt — ambos com senha', answer: 'Viagem impossível' },
-        { prompt: 'Usuário comum vira owner de um app com RoleManagement.ReadWrite.Directory e adiciona um novo client secret', answer: 'Escalada via service principal' },
-      ] },
-      { type: 'quiz', question: 'Qual combinação mais reduz o risco de AiTM (roubo de sessão após MFA)?', options: ['SMS + senha mais longa', 'Métodos resistentes a phishing (passkeys/WHfB) + exigir dispositivo em conformidade no CA', 'Trocar a senha a cada 30 dias', 'Desabilitar o SSPR'], answer: 1, explain: 'Passkeys não funcionam no domínio falso do proxy, e o requisito de dispositivo gerenciado impede o uso do cookie roubado em máquina do atacante.' },
+      { type: 'text', title: 'Sinais no SOC e o ataque provável', html: `
+        
+        <table class="table"><thead><tr><th>Sinal</th><th>Ataque provável</th></tr></thead><tbody>
+          <tr><td>Centenas de contas com 1–2 falhas de senha cada (AADSTS50126), vindas da mesma faixa de IPs</td><td><b>Password spray</b></td></tr>
+          <tr><td>Usuário recebe dezenas de pedidos de aprovação no Authenticator de madrugada</td><td><b>MFA fatigue</b></td></tr>
+          <tr><td>Login com MFA bem-sucedido; minutos depois a mesma sessão é usada de outro país e um forwarding rule é criado na caixa</td><td><b>AiTM / roubo de token de sessão</b></td></tr>
+          <tr><td>App desconhecido "PDF Viewer Online" com Mail.Read e Files.Read.All consentido por 40 usuários</td><td><b>Consent phishing</b></td></tr>
+          <tr><td>E-mail interno pede para "validar sua conta" digitando um código em microsoft.com/devicelogin</td><td><b>Device code phishing</b></td></tr>
+          <tr><td>Login em São Paulo e, 20 minutos depois, em Frankfurt — ambos com senha</td><td><b>Viagem impossível</b></td></tr>
+          <tr><td>Usuário comum vira owner de um app com RoleManagement.ReadWrite.Directory e adiciona um novo client secret</td><td><b>Escalada via service principal</b></td></tr>
+        </tbody></table>` },
       { type: 'text', title: 'Parabéns! 🎉 Próximos passos', html: `
-        <p>Você percorreu o caminho completo: fundamentos, objetos, protocolos, tokens, MFA, Acesso Condicional, privilégios, governança e ataques. Confira seus pontos no <a href="#/placar">Placar</a>.</p>
+        <p>Você percorreu o caminho completo: fundamentos, objetos, protocolos, tokens, MFA, Acesso Condicional, privilégios, governança e ataques.</p>
         <h3>Para continuar</h3>
         <ul>
           <li><b>Tenant de testes real</b>: use um tenant de desenvolvimento/trial e repita os fluxos com o <b>Graph Explorer</b> e o <b>Postman</b>.</li>
@@ -910,4 +883,3 @@ curl -s -X POST http://localhost:8080/contoso-lab.local/oauth2/v2.0/token \\
 ];
 
 window.MODULES = MODULES;
-window.CHALLENGES = CHALLENGES;

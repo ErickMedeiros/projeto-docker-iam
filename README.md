@@ -1,8 +1,14 @@
-# 🔐 Entra ID Lab — aula interativa de IAM em uma imagem Docker
+# 🔐 Identidade em Ação — Microsoft Entra ID por dentro
+
+> Arquiteturas Azure animadas, fluxos de autenticação, tokens, ataques reais e contas break-glass — tudo em uma imagem Docker, pronto para aula ou palestra.
 
 Laboratório **autocontido** para ensinar Identity & Access Management com **Microsoft Entra ID**.
-Um `docker run`, abre o navegador, e o aluno percorre módulos com **fluxos animados**, **quizzes**,
-**laboratórios práticos** contra um provedor de identidade simulado e um **placar** de desafios.
+Um `docker run`, abre o navegador, e o aluno (ou a plateia) percorre módulos com **arquiteturas Azure animadas**,
+**fluxos de autenticação animados**, **ataques demonstrados ao vivo**, **laboratórios práticos** contra um provedor
+de identidade simulado. Tem **modo apresentação** para palestras. Sem pontuação nem placar: só conteúdo.
+
+Criado por **Erick Medeiros** — Microsoft MVP em Azure · [blog](https://erickbmedeiros.com.br) ·
+[GitHub](https://github.com/ErickMedeiros) · [LinkedIn](https://www.linkedin.com/in/erickbmedeiros/)
 
 > Inspirado em `docker/getting-started`, OWASP WebGoat, OWASP Juice Shop e Semperis EntraGoat.
 > Veja a análise em [docs/PESQUISA.md](docs/PESQUISA.md).
@@ -33,7 +39,7 @@ echo $(gh auth token) | docker login ghcr.io -u ErickMedeiros --password-stdin
 docker buildx build --platform linux/amd64,linux/arm64 \
   --annotation "index:org.opencontainers.image.source=https://github.com/ErickMedeiros/projeto-docker-iam" \
   -t ghcr.io/erickmedeiros/projeto-docker-iam:latest \
-  -t ghcr.io/erickmedeiros/projeto-docker-iam:1.1.0 --push .
+  -t ghcr.io/erickmedeiros/projeto-docker-iam:1.3.0 --push .
 ```
 
 > A anotação `index:...source` liga o pacote ao repositório (em imagens multi-arquitetura o GHCR lê o índice, não a imagem).
@@ -42,9 +48,11 @@ docker buildx build --platform linux/amd64,linux/arm64 \
 > (`http://localhost:8080/lab/callback`). Se mudar (ex.: `-p 9000:8080`), tudo continua funcionando,
 > pois o redirect é calculado a partir do host da requisição.
 
-## 📚 Conteúdo (13 módulos · 91 passos · 31 fluxos animados · ~5h)
+## 📚 Conteúdo (13 módulos · 88 passos · 14 arquiteturas animadas · 29 fluxos animados · ~5h)
 
-Todo módulo tem **fluxos animados passo a passo** (diagramas de sequência). Nos fluxos de ataque as setas ficam
+Todo módulo tem uma **arquitetura Azure animada** com os **ícones oficiais** da Microsoft: o token 🎫, o cookie 🍪,
+a senha 🔑 e os alertas 🚨 viajam entre os componentes (Entra ID, Key Vault, APIM, Log Analytics, Sentinel…) passo
+a passo, com legenda numerada e explicação de cada chamada. Além disso, há **fluxos animados** (diagramas de sequência). Nos fluxos de ataque as setas ficam
 vermelhas e um painel **"O atacante já tem"** vai se enchendo; os fluxos de defesa aparecem em verde.
 
 | # | Módulo | Destaques |
@@ -56,14 +64,14 @@ vermelhas e um painel **"O atacante já tem"** vai se enchendo; os fluxos de def
 | 4 | Laboratório: fluxos na prática | fluxos reais contra o IdP simulado, fluxo de **refresh/revogação**, logs, AADSTS |
 | 5 | Tokens JWT | fluxo de **validação na API (JWKS)**, inspetor e adulteração de token |
 | 6 | MFA e métodos | fluxos de **number matching** e **passkey (FIDO2)** |
-| 7 | Acesso Condicional | fluxos de avaliação e **CAE**, simulador What If com 5 desafios |
-| 8 | **Contas de emergência (break-glass)** | fluxo do incidente de lockout, auditoria de configuração, fluxo de monitoramento com KQL, **cenário interativo** 2h da manhã |
+| 7 | Acesso Condicional | fluxos de avaliação e **CAE**, simulador What If com 5 cenários de teste |
+| 8 | **Contas de emergência (break-glass)** | **arquitetura de referência** (eaa-01/eaa-02, grupo de exclusão de CA, passkey profile, cofres, RMAU), **arquitetura de alertas Sev 0** com Azure Monitor e KQL, lições aprendidas, fluxo do incidente de lockout, **cenário interativo** 2h da manhã — baseado no repositório [entra-break-glass-accounts](https://github.com/ErickMedeiros/entra-break-glass-accounts) |
 | 9 | Funções e PIM | menor privilégio, fluxo de ativação no PIM |
 | 10 | Governança | fluxos de **Leaver automatizado** e **Access Review** |
-| 11 | **Como atacantes roubam credenciais** | fluxos de phishing, **AiTM**, passkey x AiTM, **infostealer**, engenharia social no helpdesk · **demo AiTM ao vivo** · exercício "legítimo ou phishing?" |
+| 11 | **Como atacantes roubam credenciais** | fluxos de phishing, **AiTM**, passkey x AiTM, **infostealer**, engenharia social no helpdesk · **demo AiTM ao vivo** · tabela "legítimo ou phishing?" |
 | 12 | **Ataques ao Entra ID e resposta** | fluxos de password spray, MFA fatigue, consent phishing, device code phishing, escalada via service principal · **spray ao vivo + investigação no SOC** · **MFA fatigue com celular simulado** · **cenário de resposta a incidente** |
 
-Pontuação total: **1090 pts** (22 desafios práticos + quizzes, exercícios e cenários). Progresso salvo no navegador do aluno.
+Sem quizzes, pontuação ou placar: o foco é demonstração e prática.
 
 > As demonstrações de ataque são **simulações didáticas**: rodam na própria página ou geram eventos no tenant
 > fictício do container. Nada é enviado para fora e nenhum serviço real é tocado.
@@ -85,7 +93,9 @@ Pontuação total: **1090 pts** (22 desafios práticos + quizzes, exercícios e 
 │ server/directory.js  → usuários, grupos, apps (edite para sua turma)                 │
 │ public/js/content.js → TODO o conteúdo da aula (edite para criar/alterar módulos)    │
 │ public/js/widgets.js → laboratórios interativos (OAuth, JWT, CA, logs)               │
-│ public/js/app.js     → motor: rotas, progresso, quiz, exercício, fluxo animado       │
+│ public/js/architectures.js → arquiteturas Azure animadas (uma ou mais por módulo)   │
+│ public/js/speaker.js → dados do palestrante (foto, MVP, links, artigos)              │
+│ public/js/app.js     → motor: rotas, progresso, fluxo, arquitetura, apresentação     │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -125,10 +135,11 @@ curl -s localhost:8080/graph/v1.0/users -H "Authorization: Bearer $TOKEN" | jq
 
 ## ✏️ Personalizar
 
-- **Novo conteúdo**: edite `public/js/content.js`. Tipos de passo: `text`, `quiz`, `match`, `flow` (com `attack`/`defense`, `tone` e `loot`), `story` (cenário com escolhas) e `widget`.
-- **Novos desafios**: adicione em `CHALLENGES`, liste o id em `challenges: [...]` do passo e chame `Lab.solve('id')` no widget.
+- **Novo conteúdo**: edite `public/js/content.js`. Tipos de passo: `text`, `flow` (com `attack`/`defense`, `tone` e `loot`), `story` (cenário com escolhas), `widget` e `arch`.
+- **Arquiteturas**: edite `public/js/architectures.js`: zonas, nós (ícone de `public/img/azure/` ou emoji) posicionados em %, e os passos (`from`, `to`, `packet`, `label`, `detail`, `code`, `tone`, `loot`, `defense`).
+- **Palestrante**: troque foto, selo, bio, links e artigos em `public/js/speaker.js` e `public/img/speaker/`.
 - **Usuários/apps**: `server/directory.js`.
-- Rebuild: `docker build -t entra-id-lab .`
+- Rebuild: `docker build -t identidade-em-acao .`
 
 ## 🧪 Testes
 
@@ -137,16 +148,33 @@ npm test                                  # sobe o servidor e testa todos os flu
 BASE=http://localhost:8080 npm test       # testa um container já rodando
 ```
 
+## 🎤 Modo apresentação (palestras)
+
+Clique em **🎤 Apresentar** ou tecle **P**: a barra lateral some, as fontes e os diagramas crescem e um rodapé
+com foto, nome e selo Microsoft MVP fica fixo na tela.
+
+| Tecla | Ação |
+|---|---|
+| `→` / `PageDown` / `espaço` (no modo apresentação) | próximo passo da animação; no fim, próximo slide (funciona com passadores de slide) |
+| `←` / `PageUp` | passo anterior |
+| `P` | liga/desliga o modo apresentação |
+| `F` | tela cheia |
+
 ## 🎓 Roteiro sugerido para o instrutor
 
 1. **Abertura (10 min)** — Módulos 0–1. Pergunte à turma onde já viram "AADSTS" em chamados.
 2. **Objetos e protocolos (40 min)** — Módulos 2–3. Projete os fluxos animados e avance passo a passo.
 3. **Mão na massa (40 min)** — Módulo 4. Desafio: "quem consegue primeiro um 403 e explica o porquê?".
 4. **Tokens (15 min)** — Módulo 5: decodifiquem o próprio token e comparem `amr` entre Ana e Bruno.
-5. **MFA + Acesso Condicional (50 min)** — Módulos 6–7. Competição: zerar os 5 desafios de CA sem travar a break-glass.
+5. **MFA + Acesso Condicional (50 min)** — Módulos 6–7. Monte políticas que passem nos 5 cenários de teste sem travar a break-glass.
 6. **Privilégio, governança e ataques (45 min)** — Módulos 8–10.
-7. **Fechamento** — Placar, e próximos passos (tenant de teste real, SC-300, EntraGoat).
+7. **Fechamento** — página do palestrante e próximos passos (tenant de teste real, SC-300, EntraGoat).
 
 ## Licença
 
 MIT. Microsoft e Entra são marcas da Microsoft; este projeto é educacional e independente.
+
+Ícones em `public/img/azure/`: [Microsoft Azure Architecture Icons](https://learn.microsoft.com/azure/architecture/icons/)
+e [Microsoft Entra architecture icons](https://learn.microsoft.com/entra/architecture/architecture-icons), usados sem
+alterações em diagramas de arquitetura e material de treinamento, conforme os termos de uso da Microsoft. Eles não
+são cobertos pela licença MIT. O selo Microsoft MVP é usado pelo próprio autor, que é MVP.

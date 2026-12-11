@@ -1,7 +1,7 @@
 {
-  "name": "entra-id-lab",
-  "version": "1.0.0",
-  "description": "Aula interativa de IAM / Microsoft Entra ID em uma imagem Docker",
+  "name": "identidade-em-acao",
+  "version": "1.3.0",
+  "description": "Identidade em Ação: Microsoft Entra ID por dentro, em uma imagem Docker",
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
