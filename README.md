@@ -138,6 +138,7 @@ curl -s localhost:8080/graph/v1.0/users -H "Authorization: Bearer $TOKEN" | jq
 - **Novo conteúdo**: edite `public/js/content.js`. Tipos de passo: `text`, `flow` (com `attack`/`defense`, `tone` e `loot`), `story` (cenário com escolhas), `widget` e `arch`.
 - **Arquiteturas**: edite `public/js/architectures.js`: zonas, nós (ícone de `public/img/azure/` ou emoji) posicionados em %, e os passos (`from`, `to`, `packet`, `label`, `detail`, `code`, `tone`, `loot`, `defense`).
 - **Palestrante**: troque foto, selo, bio, links e artigos em `public/js/speaker.js` e `public/img/speaker/`.
+- **Logos de marca (Microsoft/Azure)**: coloque `microsoft.svg` e `azure.svg` em `public/img/brand/` (ex.: do kit oficial do evento). Eles aparecem no topo, na capa do palestrante e no rodapé do modo apresentação; sem os arquivos, os espaços ficam escondidos. Os arquivos não vão para o git: use-os só com autorização da Microsoft.
 - **Usuários/apps**: `server/directory.js`.
 - Rebuild: `docker build -t identidade-em-acao .`
 
@@ -172,7 +173,8 @@ com foto, nome e selo Microsoft MVP fica fixo na tela.
 
 ## Licença
 
-MIT. Microsoft e Entra são marcas da Microsoft; este projeto é educacional e independente.
+MIT. Microsoft, Azure, Microsoft Entra e os respectivos logotipos são marcas comerciais do grupo de empresas Microsoft;
+este projeto é educacional e independente. Os logos de marca não fazem parte do repositório nem da licença MIT.
 
 Ícones em `public/img/azure/`: [Microsoft Azure Architecture Icons](https://learn.microsoft.com/azure/architecture/icons/)
 e [Microsoft Entra architecture icons](https://learn.microsoft.com/entra/architecture/architecture-icons), usados sem

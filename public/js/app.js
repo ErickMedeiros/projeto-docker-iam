@@ -84,6 +84,13 @@ function renderHome() {
   </div>`;
 }
 
+// Logos de marca: cada <img> só aparece depois de carregar; se o arquivo não existir, nada é exibido.
+function brandLogos(cls) {
+  const L = window.SPEAKER.brandLogos || [];
+  if (!L.length) return '';
+  return `<div class="brand-logos ${cls || ''}">${L.map((l) => `<img src="${l.src}" alt="${esc(l.alt)}" hidden onload="this.hidden=false;this.parentNode.classList.add('has')">`).join('')}</div>`;
+}
+
 function speakerCard(big) {
   const S = window.SPEAKER;
   return `<div class="speaker-card ${big ? 'big' : ''}">
@@ -91,6 +98,7 @@ function speakerCard(big) {
     <div class="speaker-info">
       <div class="speaker-name">${esc(S.name)}</div>
       <img class="mvp-badge" src="${S.mvpBadge}" alt="Microsoft MVP">
+      ${big ? brandLogos('card') : ''}
       <div class="speaker-head">${esc(S.headline)}</div>
       <div class="speaker-links">${S.links.map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${l.icon} ${esc(l.label)}</a>`).join('')}</div>
     </div>
@@ -423,7 +431,9 @@ document.addEventListener('keydown', (e) => {
 function renderSpeakerChrome() {
   const S = window.SPEAKER;
   $('#speakerChip').innerHTML = `<img src="${S.photo}" alt=""><span>${esc(S.name)}</span><img class="chip-mvp" src="${S.mvpBadge}" alt="Microsoft MVP">`;
-  $('#presentFooter').innerHTML = `<img class="pf-photo" src="${S.photo}" alt=""><div><b>${esc(S.name)}</b><span>erickbmedeiros.com.br · github.com/ErickMedeiros</span></div><img class="pf-mvp" src="${S.mvpBadge}" alt="Microsoft MVP">`;
+  $('#presentFooter').innerHTML = `<img class="pf-photo" src="${S.photo}" alt=""><div><b>${esc(S.name)}</b><span>erickbmedeiros.com.br · github.com/ErickMedeiros</span></div><img class="pf-mvp" src="${S.mvpBadge}" alt="Microsoft MVP">${brandLogos('pf')}`;
+  $('#brandTop').outerHTML = brandLogos('top');
+  $('#tmNote').textContent = S.trademarkNote || '';
   $('#presentBtn').onclick = () => togglePresent();
 }
 

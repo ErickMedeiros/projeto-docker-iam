@@ -286,6 +286,16 @@ label.check{display:flex;gap:8px;align-items:center;color:var(--text);font-size:
 .refs{margin-top:14px;font-size:13.5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .refs-h{color:var(--muted);font-weight:600}
 
+/* ===================== Logos de marca e nota de marca ===================== */
+.brand-logos{display:none;align-items:center;gap:14px;background:#fff;border-radius:8px;padding:5px 12px}
+.brand-logos.has{display:inline-flex}
+.brand-logos img{height:22px;width:auto;display:block}
+.brand-logos.card{margin:4px 0 8px}.speaker-card.big .brand-logos img{height:30px}
+.brand-logos.pf img{height:24px}
+.tm-note{padding:14px 44px 22px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line)}
+body.present .tm-note{display:none}
+body.present .brand-logos.top{display:none}
+
 /* ===================== Modo apresentação ===================== */
 .present-footer,.keys-hint{display:none}
 body.present aside{display:none}

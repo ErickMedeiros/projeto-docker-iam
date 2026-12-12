@@ -7,6 +7,13 @@ const SPEAKER = {
   location: 'Pernambuco, Brasil',
   photo: '/img/speaker/erick-medeiros.jpg',
   mvpBadge: '/img/speaker/mvp-badge.png',
+  // Logos de marca (ex.: kit oficial do evento). Coloque os arquivos em public/img/brand/.
+  // Enquanto o arquivo não existir, o espaço fica escondido. Use só com autorização da Microsoft.
+  brandLogos: [
+    { src: '/img/brand/microsoft.svg', alt: 'Microsoft' },
+    { src: '/img/brand/azure.svg', alt: 'Microsoft Azure' },
+  ],
+  trademarkNote: 'Microsoft, Azure, Microsoft Entra e os respectivos logotipos são marcas comerciais do grupo de empresas Microsoft. Projeto educacional independente.',
   bio: [
     'Arquiteto Azure com foco em <b>identidade, segurança e redes</b>, atuando como Technical Account Manager e analista de infraestrutura sênior.',
     'Escreve no blog técnico <b>erickbmedeiros.com.br</b> com o propósito de descomplicar temas complexos do Azure com tutoriais passo a passo e boas práticas para ambientes corporativos.',
