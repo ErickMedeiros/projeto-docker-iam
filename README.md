@@ -39,7 +39,7 @@ echo $(gh auth token) | docker login ghcr.io -u ErickMedeiros --password-stdin
 docker buildx build --platform linux/amd64,linux/arm64 \
   --annotation "index:org.opencontainers.image.source=https://github.com/ErickMedeiros/projeto-docker-iam" \
   -t ghcr.io/erickmedeiros/projeto-docker-iam:latest \
-  -t ghcr.io/erickmedeiros/projeto-docker-iam:1.3.0 --push .
+  -t ghcr.io/erickmedeiros/projeto-docker-iam:1.4.0 --push .
 ```
 
 > A anotação `index:...source` liga o pacote ao repositório (em imagens multi-arquitetura o GHCR lê o índice, não a imagem).
